@@ -27,7 +27,7 @@ app.add_middleware(
 
 # Connexion RPC Polygon (format anti-troncature)
 RPC_HOST = "polygon-bor-rpc." + "publicnode.com"
-RPC_URL = "https://" + RPC_HOST
+RPC_URL = os.getenv("POLYGON_RPC_URL", "https://" + RPC_HOST).strip()
 POLYGON_RPC = RPC_URL
 
 # Adresses officielles Polygon Mainnet
