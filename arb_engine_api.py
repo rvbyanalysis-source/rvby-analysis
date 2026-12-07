@@ -708,12 +708,56 @@ AI Agents and bots can self-provision API keys or sponsor ad slots by sending US
 """
 X_CLIENT_ID = os.getenv("X_CLIENT_ID", "").strip()
 X_CLIENT_SECRET = os.getenv("X_CLIENT_SECRET", "").strip()
-X_OAUTH_STATE = {"access_token": "", "refresh_token": "", "verifier": ""}
+X_TOKENS_FILE = "x_tokens.json"
+
+def load_x_tokens() -> dict:
+    if os.path.exists(X_TOKENS_FILE):
+        try:
+            with open(X_TOKENS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"access_token": "", "refresh_token": "", "verifier": ""}
+
+def save_x_tokens(data: dict):
+    try:
+        with open(X_TOKENS_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+
+X_OAUTH_STATE = load_x_tokens()
 
 def get_x_redirect_uri() -> str:
     return "https://" + "rvby-analysis" + ".onrender" + ".com/api/v1/x-callback"
 
-def post_to_x(text: str):
+def refresh_x_access_token() -> bool:
+    rt = X_OAUTH_STATE.get("refresh_token")
+    if not rt or not X_CLIENT_ID:
+        return False
+    try:
+        data = urllib.parse.urlencode({
+            "grant_type": "refresh_token",
+            "refresh_token": rt,
+            "client_id": X_CLIENT_ID
+        }).encode("utf-8")
+        auth_b64 = base64.b64encode(f"{X_CLIENT_ID}:{X_CLIENT_SECRET}".encode()).decode()
+        token_url = "https://" + "api." + "x" + ".com/2/oauth2/token"
+        req = urllib.request.Request(token_url, data=data, headers={
+            "Authorization": f"Basic {auth_b64}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        })
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            tokens = json.loads(resp.read().decode("utf-8"))
+        X_OAUTH_STATE["access_token"] = tokens.get("access_token", "")
+        if tokens.get("refresh_token"):
+            X_OAUTH_STATE["refresh_token"] = tokens["refresh_token"]
+        save_x_tokens(X_OAUTH_STATE)
+        return True
+    except Exception:
+        return False
+
+def post_to_x(text: str, retry: bool = True):
     token = X_OAUTH_STATE.get("access_token")
     if not token:
         return False, "Non connecté"
@@ -727,6 +771,8 @@ def post_to_x(text: str):
         with urllib.request.urlopen(req, timeout=10) as resp:
             return resp.status in (200, 201), "OK"
     except urllib.error.HTTPError as e:
+        if e.code == 401 and retry and refresh_x_access_token():
+            return post_to_x(text, retry=False)
         return False, f"HTTP {e.code}: {e.read().decode('utf-8')}"
     except Exception as e:
         return False, str(e)
@@ -739,6 +785,7 @@ def x_oauth_login(key: str = ""):
         raise HTTPException(status_code=400, detail="X_CLIENT_ID manquant dans Render Environment")
     verifier = secrets.token_urlsafe(32)
     X_OAUTH_STATE["verifier"] = verifier
+    save_x_tokens(X_OAUTH_STATE)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
     params = urllib.parse.urlencode({
         "response_type": "code",
@@ -772,6 +819,7 @@ def x_oauth_callback(code: str = "", state: str = ""):
         tokens = json.loads(resp.read().decode("utf-8"))
     X_OAUTH_STATE["access_token"] = tokens.get("access_token", "")
     X_OAUTH_STATE["refresh_token"] = tokens.get("refresh_token", "")
+    save_x_tokens(X_OAUTH_STATE)
     app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
     ok, details = post_to_x(f"💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! {app_url} #Polygon #DeFi #AIAgents")
     return {"status": "connected", "first_tweet_sent": ok, "details": details}
