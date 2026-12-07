@@ -722,6 +722,14 @@ def send_telegram_alert(text: str):
             return resp.status == 200
     except Exception:
         return False
+@app.get("/api/v1/test-telegram")
+def test_telegram(key: str = ""):
+    if key != ADMIN_SECRET:
+        raise HTTPException(status_code=403, detail="Accès refusé")
+    if not TELEGRAM_BOT_TOKEN:
+        return {"ok": False, "error": "TELEGRAM_BOT_TOKEN manquant dans Render Environment !"}
+    ok = send_telegram_alert("🚀 TEST RVBY ANALYSIS : Connexion Telegram officielle active 24h/24 sur Polygon !")
+    return {"ok": ok, "chat_id": TELEGRAM_CHAT_ID}
 
 @app.on_event("startup")
 async def start_social_broadcaster():
