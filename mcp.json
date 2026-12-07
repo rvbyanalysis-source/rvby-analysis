@@ -1,0 +1,36 @@
+{
+  "name": "rvby-analysis",
+  "displayName": "Rvby Analysis — Polygon Whale Radar & Flash Loan Arbitrage",
+  "description": "Real-time Polygon Mainnet Smart Money & Whale liquidity radar, zero-capital Multi-DEX Flash Loan arbitrage scanner, and autonomous USDC API provisioning.",
+  "version": "3.0.0",
+  "homepage": "https://rvby-analysis.onrender.com/app",
+  "manifestUrl": "https://rvby-analysis.onrender.com/.well-known/mcp.json",
+  "llmsTxtUrl": "https://rvby-analysis.onrender.com/llms.txt",
+  "categories": ["crypto", "defi", "polygon", "whale-tracker", "arbitrage"],
+  "tools": [
+    {
+      "name": "get_polygon_whales",
+      "description": "Fetch live Polygon Mainnet whale and smart money liquidity movements (>= $1,000 USD).",
+      "endpoint": "https://rvby-analysis.onrender.com/api/v1/whales?min_usd=1000",
+      "method": "GET"
+    },
+    {
+      "name": "get_treasury_pricing",
+      "description": "Get official Polygon Mainnet USDC treasury address and autonomous API/Ad pricing.",
+      "endpoint": "https://rvby-analysis.onrender.com/api/v1/treasury-info",
+      "method": "GET"
+    },
+    {
+      "name": "register_pro_api_key",
+      "description": "Verify on-chain Polygon USDC payment tx_hash (49.66 USDC Pro or 19.66 USDC CSV) and issue an active X-API-Key.",
+      "endpoint": "https://rvby-analysis.onrender.com/api/v1/register-key",
+      "method": "POST"
+    },
+    {
+      "name": "sponsor_ai_ad_slot",
+      "description": "Verify on-chain Polygon USDC payment (29.66 / 149.66 / 449.66 USDC) and publish a sponsored notice across Web UI and AI Agent JSON feeds.",
+      "endpoint": "https://rvby-analysis.onrender.com/api/v1/buy-ad",
+      "method": "POST"
+    }
+  ]
+}
