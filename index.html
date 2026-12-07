@@ -47,8 +47,9 @@
             <div id="subtitle-text" style="font-size:13px; color:#9ca3af; margin-top:6px;">Arbitrage Flash Loan (10% Fee) & Flux Smart Money / Baleines API</div>
         </div>
         <div class="actions-right">
-            <div class="wallet-row">
+                        <div class="wallet-row">
                 <span class="badge" id="block-badge">Connexion Polygon...</span>
+                <button class="btn" style="background:#141419; border-color:#7f1d1d;" onclick="openStoreModal()">📢 Sponsoriser / API Pro</button>
                 <button class="btn" id="wallet-btn" onclick="connectWallet()">Connecter Wallet</button>
             </div>
             <div class="lang-row">
@@ -57,10 +58,49 @@
             </div>
         </div>
     </div>
-    <div id="ad-banner" style="background: linear-gradient(90deg, #1f0909, #141419); border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-        <div><span style="background:#dc2626; color:white; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:bold; margin-right:8px;">SPONSOR</span><span id="ad-text">🚀 Débloquez le flux Smart Money illimité + Export CSV historique pour 49 USDC/mois</span></div>
-        <a id="ad-link" href="/.well-known/mcp.json" target="_blank" style="color:#fca5a5; font-weight:600; text-decoration:none;">En savoir plus &rarr;</a>
+        <div id="ad-banner" style="background: linear-gradient(90deg, #1f0909, #141419); border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+        <div>
+            <span style="background:#dc2626; color:white; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:bold; margin-right:8px;" id="ad-badge">SPONSOR</span>
+            <span id="ad-text">🚀 Débloquez le flux Smart Money illimité + Export CSV historique pour 49,66 USDC/mois</span>
+        </div>
+        <div style="display:flex; gap:14px; align-items:center;">
+            <a id="ad-link" href="/.well-known/mcp.json" target="_blank" style="color:#fca5a5; font-weight:600; text-decoration:none;">En savoir plus &rarr;</a>
+            <button onclick="openStoreModal()" style="background:transparent; border:1px solid #7f1d1d; color:#fca5a5; padding:3px 8px; border-radius:5px; cursor:pointer; font-size:11px;">+ Votre pub ici</button>
+        </div>
     </div>
+
+    <div id="store-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:999; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:#0f0f13; border:1px solid #dc2626; border-radius:14px; max-width:520px; width:100%; padding:24px; position:relative;">
+            <button onclick="document.getElementById('store-modal').style.display='none'" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#9ca3af; font-size:20px; cursor:pointer;">&times;</button>
+            <h2 style="margin-top:0; color:#f87171;">💎 Rvby Analysis — API Pro & Régie Pub (USDC Polygon)</h2>
+            <p style="font-size:12px; color:#9ca3af;">1. Envoyez le montant exact en <strong>USDC sur Polygon Mainnet</strong> vers l'adresse officielle du protocole :<br>
+            <code id="treasury-addr" style="display:block; background:#141419; padding:8px; border-radius:6px; margin-top:6px; color:#34d399; word-break:break-all;">Chargement...</code></p>
+            
+            <label style="font-size:12px; color:#9ca3af;">2. Choisissez votre service :</label>
+            <select id="store-product" onchange="toggleAdFields()" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:9px; border-radius:6px; margin:6px 0 12px 0;">
+                <option value="api_pro">🔑 Abonnement API Pro 30 jours — 49,66 USDC</option>
+                <option value="csv">📄 Export CSV Historique Baleines — 19,66 USDC</option>
+                <option value="ad_24h">📢 Pub Humains + Agents IA (24 heures) — 29,66 USDC</option>
+                <option value="ad_7d">🔥 Pub Humains + Agents IA (7 jours) — 149,66 USDC</option>
+                <option value="ad_30d">👑 Pub Humains + Agents IA (30 jours) — 449,66 USDC</option>
+            </select>
+
+            <div id="ad-extra-fields" style="display:none;">
+                <input id="m-sponsor" placeholder="Nom de votre projet / sponsor" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:8px; border-radius:6px; margin-bottom:8px; box-sizing:border-box;">
+                <input id="m-hfr" placeholder="Texte bannière FR (max 140 car.)" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:8px; border-radius:6px; margin-bottom:8px; box-sizing:border-box;">
+                <input id="m-hen" placeholder="Banner text EN (max 140 chars)" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:8px; border-radius:6px; margin-bottom:8px; box-sizing:border-box;">
+                <input id="m-aip" placeholder="Message lu par les Agents IA (API / MCP)" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:8px; border-radius:6px; margin-bottom:8px; box-sizing:border-box;">
+                <input id="m-url" placeholder="Lien cible (https://...)" style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:8px; border-radius:6px; margin-bottom:8px; box-sizing:border-box;">
+            </div>
+
+            <label style="font-size:12px; color:#9ca3af;">3. Collez le Hash de transaction Polygon (tx_hash) :</label>
+            <input id="m-tx" placeholder="0x..." style="width:100%; background:#141419; color:white; border:1px solid #3f3f46; padding:9px; border-radius:6px; margin:6px 0 14px 0; box-sizing:border-box;">
+            
+            <button class="btn" style="width:100%; padding:11px;" onclick="submitOrder()">Vérifier sur Polygon & Activer Instantanément</button>
+            <div id="store-result" style="margin-top:12px; font-size:12px; color:#34d399; word-break:break-all;"></div>
+        </div>
+    </div>
+
 
     <div class="stats">
         <div class="stat-box">
@@ -300,10 +340,15 @@
                 document.getElementById('inflow-val').innerText = '$' + Math.round(data.liquidity_flows.inflow_usd).toLocaleString();
                 document.getElementById('outflow-val').innerText = '$' + Math.round(data.liquidity_flows.outflow_usd).toLocaleString();
                 document.getElementById('sentiment-val').innerText = translateDynamicText(data.liquidity_flows.net_sentiment);
-                const adRes = await fetch('/api/v1/ad');
-                const adData = await adRes.json();
-                document.getElementById('ad-text').innerText = currentLang === 'fr' ? adData.headline_fr : adData.headline_en;
-                document.getElementById('ad-link').href = adData.target_url;
+                                const adRes = await fetch('/api/v1/ads');
+                const adPayload = await adRes.json();
+                if (adPayload.ads && adPayload.ads.length > 0) {
+                    const idx = Math.floor(Date.now() / 10000) % adPayload.ads.length;
+                    const activeAd = adPayload.ads[idx];
+                    document.getElementById('ad-badge').innerText = adPayload.ads.length > 1 ? `SPONSOR ${idx + 1}/${adPayload.ads.length}` : 'SPONSOR';
+                    document.getElementById('ad-text').innerText = currentLang === 'fr' ? activeAd.headline_fr : activeAd.headline_en;
+                    document.getElementById('ad-link').href = activeAd.target_url;
+                }
 
                 const arbBody = document.getElementById('arb-table');
                 if (data.opportunities.length > 0) {
@@ -361,6 +406,50 @@
         ["mousemove", "mousedown", "keydown", "touchstart"].forEach(evt => {
             window.addEventListener(evt, resetInactivityTimer);
         });
+        async function openStoreModal() {
+            document.getElementById('store-modal').style.display = 'flex';
+            const res = await fetch('/api/v1/treasury-info');
+            const info = await res.json();
+            document.getElementById('treasury-addr').innerText = info.treasury_wallet;
+        }
+        function toggleAdFields() {
+            const val = document.getElementById('store-product').value;
+            document.getElementById('ad-extra-fields').style.display = val.startsWith('ad_') ? 'block' : 'none';
+        }
+        async function submitOrder() {
+            const prod = document.getElementById('store-product').value;
+            const tx = document.getElementById('m-tx').value.trim();
+            const resBox = document.getElementById('store-result');
+            resBox.style.color = '#fbbf24';
+            resBox.innerText = 'Vérification de la transaction USDC sur Polygon Mainnet...';
+            try {
+                let url = '';
+                if (prod === 'api_pro' || prod === 'csv') {
+                    url = `/api/v1/register-key?tx_hash=${encodeURIComponent(tx)}&plan=${prod}`;
+                } else {
+                    const plan = prod.replace('ad_', '');
+                    const p = new URLSearchParams({
+                        sponsor: document.getElementById('m-sponsor').value || 'Sponsor Web3',
+                        plan: plan,
+                        headline_fr: document.getElementById('m-hfr').value,
+                        headline_en: document.getElementById('m-hen').value,
+                        ai_agent_prompt: document.getElementById('m-aip').value,
+                        target_url: document.getElementById('m-url').value,
+                        tx_hash: tx
+                    });
+                    url = `/api/v1/buy-ad?${p.toString()}`;
+                }
+                const r = await fetch(url, { method: 'POST' });
+                const data = await r.json();
+                if (!r.ok) throw new Error(data.detail || 'Erreur de vérification');
+                resBox.style.color = '#34d399';
+                resBox.innerText = data.api_key ? `✅ Paiement vérifié ! Votre Clé API Pro : ${data.api_key}` : `✅ ${data.message}`;
+                refreshData();
+            } catch (e) {
+                resBox.style.color = '#f87171';
+                resBox.innerText = '❌ ' + e.message;
+            }
+        }
 
         setInterval(refreshData, 2000);
         refreshData();
