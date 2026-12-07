@@ -610,7 +610,10 @@ def admin_dashboard(key: str = ""):
         </style>
     </head>
     <body>
-        <h1>💎 RVBY ANALYSIS — Centre de Contrôle & Régie Pub Automatique</h1>
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+    <img src="/logo_rvby_analysis" alt="Rvby Analysis" style="height:64px; border-radius:10px;">
+    <h1 style="margin:0;">RVBY ANALYSIS — Centre de Contrôle & Régie Pub Automatique</h1>
+</div>
         <div class="stats">
             <div class="box"><div>👤 Visites Humaines</div><div class="val" style="color:#60a5fa;">{humans}</div></div>
             <div class="box"><div>🤖 Agents IA / MCP</div><div class="val" style="color:#c084fc;">{ai_agents}</div></div>
