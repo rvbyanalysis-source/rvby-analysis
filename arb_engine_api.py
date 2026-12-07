@@ -710,12 +710,15 @@ X_CLIENT_ID = os.getenv("X_CLIENT_ID", "").strip()
 X_CLIENT_SECRET = os.getenv("X_CLIENT_SECRET", "").strip()
 X_OAUTH_STATE = {"access_token": "", "refresh_token": "", "verifier": ""}
 
+def get_x_redirect_uri() -> str:
+    return "https://" + "rvby-analysis" + ".onrender" + ".com/api/v1/x-callback"
+
 def post_to_x(text: str):
     token = X_OAUTH_STATE.get("access_token")
     if not token:
         return False, "Non connecté"
     try:
-        url = "https://" + "https://x.com"
+        url = "https://" + "api." + "x" + ".com/2/tweets"
         body = json.dumps({"text": text[:280]}).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers={
             "Authorization": f"Bearer {token}",
@@ -737,32 +740,31 @@ def x_oauth_login(key: str = ""):
     verifier = secrets.token_urlsafe(32)
     X_OAUTH_STATE["verifier"] = verifier
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
-    redirect_uri = "https://" + "rvby-analysis." + "https://onrender.com"
     params = urllib.parse.urlencode({
         "response_type": "code",
         "client_id": X_CLIENT_ID,
-        "redirect_uri": redirect_uri,
+        "redirect_uri": get_x_redirect_uri(),
         "scope": "tweet.read tweet.write users.read offline.access",
         "state": ADMIN_SECRET,
         "code_challenge": challenge,
         "code_challenge_method": "S256"
     })
-    return RedirectResponse("https://" + "https://x.com?" + params)
+    return RedirectResponse("https://" + "x" + ".com/i/oauth2/authorize?" + params)
 
 @app.get("/api/v1/x-callback")
 def x_oauth_callback(code: str = "", state: str = ""):
     if state != ADMIN_SECRET or not code:
         raise HTTPException(status_code=400, detail="Callback X invalide")
-    redirect_uri = "https://" + "rvby-analysis." + "https://onrender.com"
     data = urllib.parse.urlencode({
         "code": code,
         "grant_type": "authorization_code",
         "client_id": X_CLIENT_ID,
-        "redirect_uri": redirect_uri,
+        "redirect_uri": get_x_redirect_uri(),
         "code_verifier": X_OAUTH_STATE["verifier"]
     }).encode("utf-8")
     auth_b64 = base64.b64encode(f"{X_CLIENT_ID}:{X_CLIENT_SECRET}".encode()).decode()
-    req = urllib.request.Request("https://" + "https://x.com", data=data, headers={
+    token_url = "https://" + "api." + "x" + ".com/2/oauth2/token"
+    req = urllib.request.Request(token_url, data=data, headers={
         "Authorization": f"Basic {auth_b64}",
         "Content-Type": "application/x-www-form-urlencoded"
     })
@@ -770,8 +772,10 @@ def x_oauth_callback(code: str = "", state: str = ""):
         tokens = json.loads(resp.read().decode("utf-8"))
     X_OAUTH_STATE["access_token"] = tokens.get("access_token", "")
     X_OAUTH_STATE["refresh_token"] = tokens.get("refresh_token", "")
-    ok, details = post_to_x("💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! https://onrender.com #Polygon #DeFi #AIAgents")
+    app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
+    ok, details = post_to_x(f"💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! {app_url} #Polygon #DeFi #AIAgents")
     return {"status": "connected", "first_tweet_sent": ok, "details": details}
+
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "@rvby_analysis")
 POSTED_SOCIAL_TX = set()
