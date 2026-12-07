@@ -708,28 +708,31 @@ POSTED_SOCIAL_TX = set()
 
 def send_telegram_alert(text: str):
     if not TELEGRAM_BOT_TOKEN:
-        return False
+        return False, "Token manquant"
     try:
-        url = f"https://telegram.org{TELEGRAM_BOT_TOKEN}/sendMessage"
-
+        token = TELEGRAM_BOT_TOKEN.strip()
+        chat_id = TELEGRAM_CHAT_ID.strip()
+        url = "https://" + f"api.telegram.org/bot{token}/sendMessage"
         payload = urllib.parse.urlencode({
-            "chat_id": TELEGRAM_CHAT_ID,
+            "chat_id": chat_id,
             "text": text,
             "disable_web_page_preview": "true"
         }).encode("utf-8")
         req = urllib.request.Request(url, data=payload)
         with urllib.request.urlopen(req, timeout=10) as resp:
-            return resp.status == 200
-    except Exception:
-        return False
+            return resp.status == 200, "OK"
+    except urllib.error.HTTPError as e:
+        return False, f"HTTP {e.code}: {e.read().decode('utf-8')}"
+    except Exception as e:
+        return False, str(e)
+
 @app.get("/api/v1/test-telegram")
 def test_telegram(key: str = ""):
     if key != ADMIN_SECRET:
         raise HTTPException(status_code=403, detail="Accès refusé")
-    if not TELEGRAM_BOT_TOKEN:
-        return {"ok": False, "error": "TELEGRAM_BOT_TOKEN manquant dans Render Environment !"}
-    ok = send_telegram_alert("🚀 TEST RVBY ANALYSIS : Connexion Telegram officielle active 24h/24 sur Polygon !")
-    return {"ok": ok, "chat_id": TELEGRAM_CHAT_ID}
+    ok, details = send_telegram_alert("🚀 TEST RVBY ANALYSIS : Connexion Telegram officielle active 24h/24 sur Polygon !")
+    return {"ok": ok, "chat_id": TELEGRAM_CHAT_ID, "details": details}
+
 
 @app.on_event("startup")
 async def start_social_broadcaster():
