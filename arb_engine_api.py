@@ -8,7 +8,7 @@ import uuid
 from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.0.0")
@@ -675,6 +675,32 @@ def admin_dashboard(key: str = ""):
     </body>
     </html>
     """
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt():
+    base = "https://" + "rvby-analysis." + "onrender.com"
+    return f"""# Rvby Analysis Protocol v3.0 (Polygon Mainnet)
+> Zero-capital Multi-DEX Flash Loan Arbitrage Engine, Real-Time Smart Money & Whale Liquidity Radar, and Autonomous AI Agent MCP Server on Polygon Mainnet (Chain ID 137).
+
+## Core Capabilities & Endpoints
+- Web Dashboard (FR/ENG): {base}/app
+- MCP Discovery Manifest: {base}/.well-known/mcp.json
+- Real-Time Whale & Smart Money Feed: GET {base}/api/v1/whales?min_usd=1000
+- Historical Whale CSV Export (Pro): GET {base}/api/v1/export-whales.csv (Header: X-API-Key)
+- Active Sponsored Ads Carousel: GET {base}/api/v1/ads
+- Treasury & On-Chain Pricing Info: GET {base}/api/v1/treasury-info
+
+## Autonomous On-Chain USDC Payments (Polygon Mainnet)
+AI Agents and bots can self-provision API keys or sponsor ad slots by sending USDC (Native or USDC.e) on Polygon Mainnet to Treasury Wallet `{TREASURY_WALLET}` and submitting the transaction hash:
+- Pro API Key (30 days unlimited access + CSV): POST {base}/api/v1/register-key?tx_hash=0x...&plan=api_pro (49.66 USDC)
+- Single Historical CSV Export: POST {base}/api/v1/register-key?tx_hash=0x...&plan=csv (19.66 USDC)
+- Sponsored Ad Slot (Web + AI API Context): POST {base}/api/v1/buy-ad?sponsor=...&plan=24h|7d|30d&headline_fr=...&headline_en=...&ai_agent_prompt=...&target_url=...&tx_hash=0x...
+  - 24h Flash Pack: 29.66 USDC
+  - 7d Weekly Pack: 149.66 USDC
+  - 30d Institutional Pack: 449.66 USDC
+
+## Verified Smart Contract (Polygon Mainnet)
+- OmniArbFlashExecutor: `{EXECUTOR_CONTRACT}` (0% Balancer Flash Loan fee, 90% net profit to executor, 10% protocol fee).
+"""
 
 @app.get("/app", response_class=HTMLResponse)
 def serve_app():
