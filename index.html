@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Rvby Analysis — Arbitrage Multi-DEX & Radar Smart Money / Baleines</title>
+    <link rel="icon" href="/logo_rvby_analysis">
+    <style>
+        body { background: #070709; color: #f1f5f9; font-family: system-ui, sans-serif; margin: 0; padding: 24px; }
+        .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 18px; margin-bottom: 24px; }
+        .logo-left { justify-self: start; }
+        .logo-left img { width: 92px; height: 92px; border-radius: 14px; border: 1px solid #ef4444; box-shadow: 0 0 22px rgba(239, 68, 68, 0.45); object-fit: cover; display: block; }
+        .title-center { text-align: center; }
+        .actions-right { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .wallet-row { display: flex; gap: 12px; align-items: center; }
+        .lang-row { display: flex; gap: 6px; }
+        .lang-btn { background: #141419; color: #9ca3af; border: 1px solid #27272a; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 700; transition: 0.2s; }
+        .lang-btn.active, .lang-btn:hover { background: #450a0a; color: #fca5a5; border-color: #ef4444; }
+        .badge { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+        .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        .card { background: #0f0f13; border: 1px solid #27272a; border-radius: 12px; padding: 20px; }
+        .card h2 { margin-top: 0; font-size: 18px; color: #f87171; }
+        .stats { display: flex; gap: 16px; margin-bottom: 20px; }
+        .stat-box { background: #141419; border: 1px solid #27272a; padding: 14px 16px; border-radius: 8px; flex: 1; }
+        .stat-label { font-size: 12px; color: #9ca3af; }
+        .stat-val { font-size: 20px; font-weight: bold; margin-top: 4px; color: #ffffff; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #27272a; }
+        th { color: #9ca3af; }
+        .btn { background: linear-gradient(135deg, #dc2626, #991b1b); color: white; border: 1px solid #f87171; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; box-shadow: 0 0 10px rgba(220, 38, 38, 0.3); }
+        .btn:hover { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .inflow { color: #34d399; font-weight: bold; }
+        .outflow { color: #f87171; font-weight: bold; }
+        .transfer { color: #fbbf24; font-weight: bold; }
+        .tier-pill { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .tier-smart { background: #1e3a8a; color: #93c5fd; }
+        .tier-whale { background: #581c87; color: #e9d5ff; }
+        .tier-mega  { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo-left">
+            <img src="/logo_rvby_analysis" alt="Rvby Analysis">
+        </div>
+        <div class="title-center">
+            <h1 style="margin:0; font-size:28px; letter-spacing: 1.5px;">RVBY ANALYSIS <span style="font-size:12px; color:#f87171; border:1px solid #7f1d1d; padding:2px 6px; border-radius:4px; vertical-align: middle;">PROTOCOL v3.0</span></h1>
+            <div id="subtitle-text" style="font-size:13px; color:#9ca3af; margin-top:6px;">Arbitrage Flash Loan (10% Fee) & Flux Smart Money / Baleines API</div>
+        </div>
+        <div class="actions-right">
+            <div class="wallet-row">
+                <span class="badge" id="block-badge">Connexion Polygon...</span>
+                <button class="btn" id="wallet-btn" onclick="connectWallet()">Connecter Wallet</button>
+            </div>
+            <div class="lang-row">
+                <button class="lang-btn active" id="btn-fr" onclick="setLang('fr')">🇫🇷 FR</button>
+                <button class="lang-btn" id="btn-en" onclick="setLang('en')">🇬🇧 ENG</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-box">
+            <div class="stat-label" id="lbl-scans">Scans Blocs Effectués</div>
+            <div class="stat-val" id="scans-count">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label" id="lbl-inflow">Afflux Liquidité Détectés</div>
+            <div class="stat-val inflow" id="inflow-val">$0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label" id="lbl-outflow">Sorties Liquidité Détectées</div>
+            <div class="stat-val outflow" id="outflow-val">$0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label" id="lbl-sentiment">Signal Flux Global</div>
+            <div class="stat-val" id="sentiment-val">NEUTRE</div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2 id="title-arb">🔄 Scanner d'Arbitrage Multi-DEX (6 Paires)</h2>
+            <p id="desc-arb" style="font-size:12px; color:#9ca3af;">Priorisé automatiquement par les alertes du Radar à Baleines</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th id="th-pair">Paire</th>
+                        <th id="th-route">Route</th>
+                        <th id="th-loan">Flash Loan</th>
+                        <th id="th-profit">Gain Net (90%)</th>
+                        <th id="th-action">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="arb-table">
+                    <tr><td colspan="5" style="color:#6b7280; text-align:center;">Scan haute fréquence en cours...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2 id="title-whale">💎 Radar Smart Money & Baleines (&ge; $1,000)</h2>
+            <p id="desc-whale" style="font-size:12px; color:#9ca3af;">API Robots / IA : <code>GET /api/v1/whales?min_usd=1000</code> | CSV : <code>/api/v1/export-whales.csv</code></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th id="th-tier">Niveau</th>
+                        <th id="th-token">Token</th>
+                        <th id="th-amount">Montant USD</th>
+                        <th id="th-flow">Mouvement</th>
+                    </tr>
+                </thead>
+                <tbody id="whale-table">
+                    <tr><td colspan="4" style="color:#6b7280; text-align:center;">Écoute des transferts &ge; 1 000 $ sur Polygon...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        let currentLang = 'fr';
+        let connectedAccount = null;
+
+        const I18N = {
+            fr: {
+                subtitle: "Arbitrage Flash Loan (10% Fee) & Flux Smart Money / Baleines API",
+                connect: "Connecter Wallet",
+                connecting: "Connexion...",
+                polygonBlock: "💎 Polygon Bloc #",
+                lblScans: "Scans Blocs Effectués",
+                lblInflow: "Afflux Liquidité Détectés",
+                lblOutflow: "Sorties Liquidité Détectées",
+                lblSentiment: "Signal Flux Global",
+                titleArb: "🔄 Scanner d'Arbitrage Multi-DEX (6 Paires)",
+                descArb: "Priorisé automatiquement par les alertes du Radar à Baleines",
+                thPair: "Paire",
+                thRoute: "Route",
+                thLoan: "Flash Loan",
+                thProfit: "Gain Net (90%)",
+                thAction: "Action",
+                noArb: "Aucun écart > frais DEX sur ce bloc — surveillance active...",
+                execBtn: "⚡ Exécuter",
+                titleWhale: "💎 Radar Smart Money & Baleines (≥ $1,000)",
+                descWhale: "API Robots / IA : <code>GET /api/v1/whales?min_usd=1000</code> | CSV : <code>/api/v1/export-whales.csv</code>",
+                thTier: "Niveau",
+                thToken: "Token",
+                thAmount: "Montant USD",
+                thFlow: "Mouvement",
+                noWhale: "Écoute des transferts ≥ 1 000 $ sur Polygon..."
+            },
+            en: {
+                subtitle: "Zero-Capital Flash Loan Arbitrage (10% Fee) & Smart Money / Whale API",
+                connect: "Connect Wallet",
+                connecting: "Connecting...",
+                polygonBlock: "💎 Polygon Block #",
+                lblScans: "Blocks Scanned",
+                lblInflow: "Liquidity Inflows Detected",
+                lblOutflow: "Liquidity Outflows Detected",
+                lblSentiment: "Global Flow Signal",
+                titleArb: "🔄 Multi-DEX Arbitrage Scanner (6 Pairs)",
+                descArb: "Automatically prioritized by Whale Radar liquidity alerts",
+                thPair: "Pair",
+                thRoute: "Route",
+                thLoan: "Flash Loan",
+                thProfit: "Net Profit (90%)",
+                thAction: "Action",
+                noArb: "No spread > DEX fees on this block — active scanning...",
+                execBtn: "⚡ Execute",
+                titleWhale: "💎 Smart Money & Whale Radar (≥ $1,000)",
+                descWhale: "Bots / AI API: <code>GET /api/v1/whales?min_usd=1000</code> | CSV: <code>/api/v1/export-whales.csv</code>",
+                thTier: "Tier",
+                thToken: "Token",
+                thAmount: "USD Amount",
+                thFlow: "Flow Type",
+                noWhale: "Listening for transfers ≥ $1,000 on Polygon..."
+            }
+        };
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.getElementById('btn-fr').classList.toggle('active', lang === 'fr');
+            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+            const t = I18N[lang];
+            document.getElementById('subtitle-text').innerText = t.subtitle;
+            if (!connectedAccount) {
+                document.getElementById('wallet-btn').innerText = t.connect;
+            }
+            document.getElementById('lbl-scans').innerText = t.lblScans;
+            document.getElementById('lbl-inflow').innerText = t.lblInflow;
+            document.getElementById('lbl-outflow').innerText = t.lblOutflow;
+            document.getElementById('lbl-sentiment').innerText = t.lblSentiment;
+            document.getElementById('title-arb').innerText = t.titleArb;
+            document.getElementById('desc-arb').innerText = t.descArb;
+            document.getElementById('th-pair').innerText = t.thPair;
+            document.getElementById('th-route').innerText = t.thRoute;
+            document.getElementById('th-loan').innerText = t.thLoan;
+            document.getElementById('th-profit').innerText = t.thProfit;
+            document.getElementById('th-action').innerText = t.thAction;
+            document.getElementById('title-whale').innerText = t.titleWhale;
+            document.getElementById('desc-whale').innerHTML = t.descWhale;
+            document.getElementById('th-tier').innerText = t.thTier;
+            document.getElementById('th-token').innerText = t.thToken;
+            document.getElementById('th-amount').innerText = t.thAmount;
+            document.getElementById('th-flow').innerText = t.thFlow;
+            refreshData();
+        }
+
+        function translateDynamicText(text) {
+            if (currentLang === 'fr') return text;
+            return text
+                .replace("NEUTRE", "NEUTRAL")
+                .replace("ÉQUILIBRÉ", "BALANCED")
+                .replace("HAUSSIER (ACCUMULATION)", "BULLISH (ACCUMULATION)")
+                .replace("BAISSIER (DISTRIBUTION)", "BEARISH (DISTRIBUTION)")
+                .replace("BALEINE", "WHALE")
+                .replace("AFFLUX DEX (ACHAT / LIQUIDITÉ)", "DEX INFLOW (BUY / LIQUIDITY)")
+                .replace("SORTIE DEX (VENTE / RETRAIT)", "DEX OUTFLOW (SELL / WITHDRAW)")
+                .replace("TRANSFERT INTER-WALLETS", "INTER-WALLET TRANSFER");
+        }
+        let detectedProviders = [];
+        window.addEventListener("eip6963:announceProvider", (event) => {
+            detectedProviders.push(event.detail);
+        });
+        window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+        async function connectWallet() {
+            const btn = document.getElementById('wallet-btn');
+            const t = I18N[currentLang];
+            let provider = null;
+
+            if (detectedProviders.length > 0) {
+                const mm = detectedProviders.find(p => p.info.name.toLowerCase().includes("metamask"));
+                provider = mm ? mm.provider : detectedProviders[0].provider;
+            } else if (window.ethereum) {
+                if (window.ethereum.providers && window.ethereum.providers.length > 0) {
+                    provider = window.ethereum.providers.find(p => p.isMetaMask) || window.ethereum.providers[0];
+                } else {
+                    provider = window.ethereum;
+                }
+            }
+
+            if (!provider) {
+                alert(currentLang === 'fr'
+                    ? "Aucune extension Web3 détectée sur ce profil Chrome. Activez MetaMask ou Rabby Wallet dans les extensions."
+                    : "No Web3 extension detected on this Chrome profile. Please enable MetaMask or Rabby Wallet.");
+                return;
+            }
+
+            try {
+                btn.innerText = t.connecting;
+                const accounts = await provider.request({ method: 'eth_requestAccounts' });
+                if (accounts && accounts.length > 0) {
+                    try {
+                        await provider.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x89' }],
+                        });
+                    } catch (switchErr) {
+                        if (switchErr.code === 4902) {
+                            await provider.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x89',
+                                    chainName: 'Polygon Mainnet',
+                                    nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+                                    rpcUrls: ['https://' + 'polygon-bor-rpc.' + 'publicnode.com'],
+                                    blockExplorerUrls: ['https://' + 'polygonscan.com']
+                                }]
+                            });
+                        }
+                    }
+                    connectedAccount = accounts[0];
+                    btn.innerText = "🟢 " + accounts[0].slice(0, 6) + "..." + accounts[0].slice(-4);
+                                        resetInactivityTimer();
+                }
+            } catch (err) {
+                btn.innerText = t.connect;
+                if (err.code === -32002) {
+                    alert(currentLang === 'fr'
+                        ? "Une demande de connexion est déjà ouverte : cliquez sur l'icône MetaMask en haut à droite de votre navigateur pour la valider."
+                        : "A connection request is already pending: click the MetaMask icon in the top-right of your browser to approve it.");
+                } else if (err.code === 4001) {
+                    alert(currentLang === 'fr' ? "Connexion annulée dans le wallet." : "Connection rejected in wallet.");
+                } else {
+                    alert("Wallet error: " + (err.message || err));
+                }
+            }
+        }
+
+        async function refreshData() {
+            const t = I18N[currentLang];
+            try {
+                const res = await fetch('/api/v1/status');
+                const data = await res.json();
+
+                document.getElementById('block-badge').innerText = `${t.polygonBlock}${data.latest_block}`;
+                document.getElementById('scans-count').innerText = data.scans_count;
+                document.getElementById('inflow-val').innerText = '$' + Math.round(data.liquidity_flows.inflow_usd).toLocaleString();
+                document.getElementById('outflow-val').innerText = '$' + Math.round(data.liquidity_flows.outflow_usd).toLocaleString();
+                document.getElementById('sentiment-val').innerText = translateDynamicText(data.liquidity_flows.net_sentiment);
+
+                const arbBody = document.getElementById('arb-table');
+                if (data.opportunities.length > 0) {
+                    arbBody.innerHTML = data.opportunities.map(o => `
+                        <tr>
+                            <td><strong>${o.pair}</strong> ${o.triggered_by_whale ? '🔥' : ''}</td>
+                            <td>${o.route}</td>
+                            <td>$${o.flash_loan_usd.toLocaleString()}</td>
+                            <td class="inflow">+$${o.user_share_90}</td>
+                            <td><button class="btn" onclick="alert('Flash Loan: ${o.pair}')">${t.execBtn}</button></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    arbBody.innerHTML = `<tr><td colspan="5" style="color:#6b7280; text-align:center;">${t.noArb}</td></tr>`;
+                }
+
+                const whaleBody = document.getElementById('whale-table');
+                if (data.whale_alerts.length > 0) {
+                    whaleBody.innerHTML = data.whale_alerts.map(w => {
+                        let flowCls = w.flow_type.includes('AFFLUX') ? 'inflow' : (w.flow_type.includes('SORTIE') ? 'outflow' : 'transfer');
+                        let tierCls = w.tier.includes('MEGA') ? 'tier-mega' : (w.tier.includes('BALEINE') ? 'tier-whale' : 'tier-smart');
+                        return `
+                            <tr>
+                                <td><span class="tier-pill ${tierCls}">${translateDynamicText(w.tier)}</span></td>
+                                <td><strong>${w.token}</strong></td>
+                                <td>$${w.usd_value.toLocaleString()}</td>
+                                <td class="${flowCls}">${translateDynamicText(w.flow_type)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                } else {
+                    whaleBody.innerHTML = `<tr><td colspan="4" style="color:#6b7280; text-align:center;">${t.noWhale}</td></tr>`;
+                }
+            } catch (e) { console.error(e); }
+        }
+        let inactivityTimer = null;
+        const INACTIVITY_LIMIT_MS = 3 * 60 * 1000; // 3 minutes
+
+        function autoDisconnectWallet() {
+            if (!connectedAccount) return;
+            connectedAccount = null;
+            document.getElementById('wallet-btn').innerText = I18N[currentLang].connect;
+            alert(currentLang === 'fr'
+                ? "🔒 Sécurité : Wallet déconnecté automatiquement après 3 minutes d'inactivité."
+                : "🔒 Security: Wallet automatically disconnected after 3 minutes of inactivity.");
+        }
+
+        function resetInactivityTimer() {
+            if (inactivityTimer) clearTimeout(inactivityTimer);
+            if (connectedAccount) {
+                inactivityTimer = setTimeout(autoDisconnectWallet, INACTIVITY_LIMIT_MS);
+            }
+        }
+
+        ["mousemove", "mousedown", "keydown", "touchstart"].forEach(evt => {
+            window.addEventListener(evt, resetInactivityTimer);
+        });
+
+        setInterval(refreshData, 2000);
+        refreshData();
+    </script>
+</body>
+</html>
