@@ -1,6 +1,7 @@
 import asyncio
 import time
 import urllib.request
+import urllib.parse
 import json
 import csv
 import os
@@ -701,6 +702,54 @@ AI Agents and bots can self-provision API keys or sponsor ad slots by sending US
 ## Verified Smart Contract (Polygon Mainnet)
 - OmniArbFlashExecutor: `{EXECUTOR_CONTRACT}` (0% Balancer Flash Loan fee, 90% net profit to executor, 10% protocol fee).
 """
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "@rvby_analysis")
+POSTED_SOCIAL_TX = set()
+
+def send_telegram_alert(text: str):
+    if not TELEGRAM_BOT_TOKEN:
+        return False
+    try:
+        url = f"https://telegram.org{TELEGRAM_BOT_TOKEN}/sendMessage"
+
+        payload = urllib.parse.urlencode({
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": text,
+            "disable_web_page_preview": "true"
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+@app.on_event("startup")
+async def start_social_broadcaster():
+    async def loop():
+        await asyncio.sleep(20)
+        while True:
+            try:
+                if TELEGRAM_BOT_TOKEN and STATE.get("whale_alerts"):
+                    for w in list(STATE["whale_alerts"]):
+                        amt = float(w.get("usd_value", 0))
+                        uid = f"{w.get('block')}_{amt}_{w.get('token')}"
+                        if amt >= 10000 and uid not in POSTED_SOCIAL_TX:
+                            POSTED_SOCIAL_TX.add(uid)
+                            msg = (
+                                f"🚨 RVBY WHALE RADAR — POLYGON\n\n"
+                                f"💎 Niveau : {w.get('tier', 'BALEINE')}\n"
+                                f"💰 Montant : ${amt:,.2f} {w.get('token', 'USDC')}\n"
+                                f"📊 Flux : {w.get('flow_type', 'Mouvement DEX')}\n"
+                                f"⛓️ Bloc : #{w.get('block')}\n\n"
+                                f"🌐 Terminal & API IA : https://rvby-analysis.onrender.com/app"
+                            )
+                            send_telegram_alert(msg)
+                            break
+
+            except Exception:
+                pass
+            await asyncio.sleep(900)  # Publie max 1 alerte majeure toutes les 15 min
+    asyncio.create_task(loop())
 
 @app.get("/app", response_class=HTMLResponse)
 def serve_app():
