@@ -807,32 +807,41 @@ def x_oauth_login(key: str = ""):
 def x_oauth_callback(code: str = "", state: str = ""):
     if state != ADMIN_SECRET or not code:
         raise HTTPException(status_code=400, detail="Callback X invalide")
-    data = urllib.parse.urlencode({
-        "code": code,
-        "grant_type": "authorization_code",
-        "client_id": X_CLIENT_ID,
-        "redirect_uri": get_x_redirect_uri(),
-        "code_verifier": X_OAUTH_STATE["verifier"]
-    }).encode("utf-8")
-    auth_b64 = base64.b64encode(f"{X_CLIENT_ID}:{X_CLIENT_SECRET}".encode()).decode()
-    token_url = "https://" + "api." + "x" + ".com/2/oauth2/token"
-    req = urllib.request.Request(token_url, data=data, headers={
-        "Authorization": f"Basic {auth_b64}",
-        "Content-Type": "application/x-www-form-urlencoded"
-    })
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        tokens = json.loads(resp.read().decode("utf-8"))
-    X_OAUTH_STATE["access_token"] = tokens.get("access_token", "")
-    X_OAUTH_STATE["refresh_token"] = tokens.get("refresh_token", "")
-    save_x_tokens(X_OAUTH_STATE)
-    app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
-    ok, details = post_to_x(f"💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! {app_url} #Polygon #DeFi #AIAgents")
-    return {
-        "status": "connected",
-        "first_tweet_sent": ok,
-        "details": details,
-        "refresh_token": X_OAUTH_STATE["refresh_token"]
-    }
+    verifier = X_OAUTH_STATE.get("verifier", "")
+    if not verifier:
+        return {"status": "error", "details": "Verifier vide — relance /api/v1/x-login?key=..."}
+    try:
+        data = urllib.parse.urlencode({
+            "code": code,
+            "grant_type": "authorization_code",
+            "client_id": X_CLIENT_ID,
+            "redirect_uri": get_x_redirect_uri(),
+            "code_verifier": verifier
+        }).encode("utf-8")
+        auth_b64 = base64.b64encode(f"{X_CLIENT_ID}:{X_CLIENT_SECRET}".encode()).decode()
+        token_url = "https://" + "api." + "x" + ".com/2/oauth2/token"
+        req = urllib.request.Request(token_url, data=data, headers={
+            "Authorization": f"Basic {auth_b64}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        })
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            tokens = json.loads(resp.read().decode("utf-8"))
+        X_OAUTH_STATE["access_token"] = tokens.get("access_token", "")
+        X_OAUTH_STATE["refresh_token"] = tokens.get("refresh_token", "")
+        save_x_tokens(X_OAUTH_STATE)
+        app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
+        ok, details = post_to_x(f"💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! {app_url} #Polygon #DeFi #AIAgents")
+        return {
+            "status": "connected",
+            "first_tweet_sent": ok,
+            "details": details,
+            "refresh_token": X_OAUTH_STATE["refresh_token"]
+        }
+    except urllib.error.HTTPError as e:
+        return {"status": "error", "code": e.code, "details": e.read().decode("utf-8")}
+    except Exception as e:
+        return {"status": "error", "details": str(e)}
+
 @app.get("/api/v1/x-status")
 def x_oauth_status(key: str = ""):
     if key != ADMIN_SECRET:
