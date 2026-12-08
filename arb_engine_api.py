@@ -787,20 +787,25 @@ def x_oauth_login(key: str = ""):
         raise HTTPException(status_code=403, detail="Accès refusé")
     if not X_CLIENT_ID:
         raise HTTPException(status_code=400, detail="X_CLIENT_ID manquant dans Render Environment")
-    verifier = secrets.token_urlsafe(32)
-    X_OAUTH_STATE["verifier"] = verifier
-    save_x_tokens(X_OAUTH_STATE)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
-    params = urllib.parse.urlencode({
-        "response_type": "code",
-        "client_id": X_CLIENT_ID,
-        "redirect_uri": get_x_redirect_uri(),
-        "scope": "tweet.read tweet.write users.read offline.access",
-        "state": ADMIN_SECRET,
-        "code_challenge": challenge,
-        "code_challenge_method": "S256"
-    })
-    return RedirectResponse("https://" + "x" + ".com/i/oauth2/authorize?" + params)
+    try:
+        verifier = secrets.token_urlsafe(32)
+        X_OAUTH_STATE["verifier"] = verifier
+        save_x_tokens(X_OAUTH_STATE)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+        params = urllib.parse.urlencode({
+            "response_type": "code",
+            "client_id": X_CLIENT_ID,
+            "redirect_uri": get_x_redirect_uri(),
+            "scope": "tweet.read tweet.write users.read offline.access",
+            "state": ADMIN_SECRET,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256"
+        })
+        auth_url = "https://" + "x" + ".com/i/oauth2/authorize?" + params
+        return RedirectResponse(auth_url)
+    except Exception as e:
+        return {"status": "login_error", "details": str(e), "state_type": str(type(X_OAUTH_STATE))}
+
 
 @app.get("/api/v1/x-callback")
 def x_oauth_callback(code: str = "", state: str = ""):
