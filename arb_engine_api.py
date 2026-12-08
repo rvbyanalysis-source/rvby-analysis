@@ -723,7 +723,6 @@ def load_x_tokens() -> dict:
         "verifier": ""
     }
 
-
 def save_x_tokens(data: dict):
     try:
         with open(X_TOKENS_FILE, "w", encoding="utf-8") as f:
