@@ -714,10 +714,12 @@ def load_x_tokens() -> dict:
     if os.path.exists(X_TOKENS_FILE):
         try:
             with open(X_TOKENS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
         except Exception:
             pass
-        return {
+    return {
         "access_token": "",
         "refresh_token": os.getenv("X_REFRESH_TOKEN", "").strip(),
         "verifier": ""
