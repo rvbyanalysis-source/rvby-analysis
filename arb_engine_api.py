@@ -7,6 +7,7 @@ import hashlib
 import base64
 import secrets
 import json
+import re
 import csv
 import os
 import uuid
@@ -765,11 +766,17 @@ def refresh_x_access_token() -> bool:
 
 def post_to_x(text: str, retry: bool = True):
     token = X_OAUTH_STATE.get("access_token")
+    if not token and X_OAUTH_STATE.get("refresh_token"):
+        if refresh_x_access_token():
+            token = X_OAUTH_STATE.get("access_token")
     if not token:
         return False, "Non connecté"
+    clean_text = re.sub(r"<[^>]+>", "", text).strip()
+    if len(clean_text) > 275:
+        clean_text = clean_text[:272] + "..."
     try:
         url = "https://" + "api." + "x" + ".com/2/tweets"
-        body = json.dumps({"text": text[:280]}).encode("utf-8")
+        body = json.dumps({"text": clean_text}).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json"
@@ -860,7 +867,14 @@ def x_oauth_status(key: str = ""):
         "has_refresh_token": has_refresh,
         "token_refreshed_now": refreshed
     }
-
+@app.get("/api/v1/x-test")
+def x_test_post(key: str = ""):
+    if key != ADMIN_SECRET:
+        raise HTTPException(status_code=403, detail="Accès refusé")
+    ts = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+    app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
+    ok, details = post_to_x(f"📡 Rvby Analysis Polygon Radar — Live sync check ({ts}). Real-time Whale & Flash Loan telemetry active: {app_url} #Polygon #DeFi")
+    return {"sent": ok, "details": details}
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "@rvby_analysis")
