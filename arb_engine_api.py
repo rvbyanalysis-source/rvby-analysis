@@ -871,7 +871,7 @@ def x_oauth_status(key: str = ""):
 def x_test_post(key: str = ""):
     if key != ADMIN_SECRET:
         raise HTTPException(status_code=403, detail="Accès refusé")
-    ts = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+    ts = time.strftime("%H:%M:%S UTC", time.gmtime())
     app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
     ok, details = post_to_x(f"📡 Rvby Analysis Polygon Radar — Live sync check ({ts}). Real-time Whale & Flash Loan telemetry active: {app_url} #Polygon #DeFi")
     return {"sent": ok, "details": details}
