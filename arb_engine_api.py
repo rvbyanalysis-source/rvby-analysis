@@ -717,7 +717,12 @@ def load_x_tokens() -> dict:
                 return json.load(f)
         except Exception:
             pass
-    return {"access_token": "", "refresh_token": "", "verifier": ""}
+        return {
+        "access_token": "",
+        "refresh_token": os.getenv("X_REFRESH_TOKEN", "").strip(),
+        "verifier": ""
+    }
+
 
 def save_x_tokens(data: dict):
     try:
@@ -822,7 +827,25 @@ def x_oauth_callback(code: str = "", state: str = ""):
     save_x_tokens(X_OAUTH_STATE)
     app_url = "https://" + "rvby-analysis" + ".onrender" + ".com/app"
     ok, details = post_to_x(f"💎 Rvby Analysis Protocol v3.0 — Real-Time Polygon Whale Radar & AI Agent MCP Server is now LIVE! {app_url} #Polygon #DeFi #AIAgents")
-    return {"status": "connected", "first_tweet_sent": ok, "details": details}
+    return {
+        "status": "connected",
+        "first_tweet_sent": ok,
+        "details": details,
+        "refresh_token": X_OAUTH_STATE["refresh_token"]
+    }
+@app.get("/api/v1/x-status")
+def x_oauth_status(key: str = ""):
+    if key != ADMIN_SECRET:
+        raise HTTPException(status_code=403, detail="Accès refusé")
+    has_access = bool(X_OAUTH_STATE.get("access_token"))
+    has_refresh = bool(X_OAUTH_STATE.get("refresh_token"))
+    refreshed = refresh_x_access_token() if has_refresh else False
+    return {
+        "x_connected": has_access or refreshed,
+        "has_refresh_token": has_refresh,
+        "token_refreshed_now": refreshed
+    }
+
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "@rvby_analysis")
