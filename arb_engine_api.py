@@ -1,4 +1,7 @@
 import asyncio
+# 419 488 71 - Attirer les circonstances favorables
+# 519 7148 - Tout est possible
+# 71427321 893 - Réussite et prospérité
 import time
 import urllib.request
 import urllib.parse
@@ -879,6 +882,9 @@ def x_test_post(key: str = ""):
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "@rvby_analysis")
 POSTED_SOCIAL_TX = set()
+X_MIN_WHALE_USD = 50000.0
+X_MAX_POSTS_PER_DAY = 4
+X_DAILY_POSTS = {"date": "", "count": 0}
 
 def send_telegram_alert(text: str):
     if not TELEGRAM_BOT_TOKEN:
@@ -929,7 +935,14 @@ async def start_social_broadcaster():
                                 f"🌐 Terminal & API IA : https://rvby-analysis.onrender.com/app"
                             )
                             send_telegram_alert(msg)
-                            post_to_x(msg)
+                        today_utc = time.strftime("%Y-%m-%d", time.gmtime())
+                        if X_DAILY_POSTS["date"] != today_utc:
+                            X_DAILY_POSTS["date"] = today_utc
+                            X_DAILY_POSTS["count"] = 0
+                        if amt >= X_MIN_WHALE_USD and X_DAILY_POSTS["count"] < X_MAX_POSTS_PER_DAY:
+                            ok_x, _ = post_to_x(msg)
+                            if ok_x:
+                                X_DAILY_POSTS["count"] += 1
                             break
 
             except Exception:
