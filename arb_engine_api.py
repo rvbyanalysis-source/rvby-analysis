@@ -29,10 +29,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Connexion RPC Polygon (format anti-troncature)
-RPC_HOST = "polygon-bor-rpc." + "publicnode.com"
-RPC_URL = os.getenv("POLYGON_RPC_URL", "https://" + RPC_HOST).strip()
+# Connexion Multi-RPC Polygon avec bascule automatique anti-429
+RPC_FALLBACKS = [
+    "https://polygon-bor-rpc." + "publicnode.com",
+    "https://1rpc." + "io/matic",
+    "https://polygon-" + "rpc.com",
+    "https://polygon.drpc." + "org"
+]
+_env_rpc = os.getenv("POLYGON_RPC_URL", "").strip()
+RPC_POOL = ([_env_rpc] if _env_rpc else []) + RPC_FALLBACKS
+RPC_URL = RPC_POOL[0]
 POLYGON_RPC = RPC_URL
+RPC_INDEX = 0
 
 # Adresses officielles Polygon Mainnet
 EXECUTOR_CONTRACT = "0xEAff8d8c7b066ffbA9a312faB583a0d8b9c60718"
@@ -257,7 +265,9 @@ def scan_whales_in_block(block_hex: str, block_num: int):
 
 
 async def scanner_loop():
-    while True:
+                global RPC_URL, POLYGON_RPC, RPC_INDEX
+
+while True:
         try:
             block_hex = rpc_call("eth_blockNumber", [])
             if block_hex:
@@ -293,8 +303,12 @@ async def scanner_loop():
                 STATE["opportunities"] = found_opps
                 print(f"[Scan #{STATE['scans_count']}] Bloc #{block_num} | Opps: {len(found_opps)} | Flux SmartMoney/Baleines: {len(STATE['whale_alerts'])}")
         except Exception as e:
-            print(f"[Info] Cycle ignoré: {e}")
-        await asyncio.sleep(2.5)
+            RPC_INDEX = (RPC_INDEX + 1) % len(RPC_POOL)
+            RPC_URL = RPC_POOL[RPC_INDEX]
+            POLYGON_RPC = RPC_URL
+            print(f"[Info] Cycle ignore -> Bascule RPC #{RPC_INDEX + 1}: {RPC_URL}")
+await asyncio.sleep(4.5)
+
 @app.on_event("startup")
 async def startup_event():
     asyncio.create_task(scanner_loop())
