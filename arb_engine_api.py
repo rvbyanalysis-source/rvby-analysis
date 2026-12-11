@@ -265,9 +265,8 @@ def scan_whales_in_block(block_hex: str, block_num: int):
 
 
 async def scanner_loop():
-                global RPC_URL, POLYGON_RPC, RPC_INDEX
-
-while True:
+    global RPC_URL, POLYGON_RPC, RPC_INDEX
+    while True:
         try:
             block_hex = rpc_call("eth_blockNumber", [])
             if block_hex:
@@ -278,7 +277,7 @@ while True:
 
                 hot_tokens = scan_whales_in_block(block_hex, block_num)
 
-                found_opps = []
+                found_ops = []
                 for base, quote, loan_usd in PAIRS_TO_SCAN:
                     t_base = TOKENS[base]
                     t_quote = TOKENS[quote]
@@ -289,7 +288,7 @@ while True:
                         s_back = get_amounts_out(ROUTERS["SushiSwap"], q_out, t_base["address"], t_quote["address"])
                         profit_usd = (s_back - loan_amount_wei) / (10 ** t_quote["decimals"])
                         if profit_usd > 1.50:
-                            found_opps.append({
+                            found_ops.append({
                                 "pair": f"{base}/{quote}",
                                 "route": "QuickSwap -> SushiSwap",
                                 "triggered_by_whale": base in hot_tokens or quote in hot_tokens,
@@ -300,14 +299,15 @@ while True:
                                 "block": block_num
                             })
 
-                STATE["opportunities"] = found_opps
-                print(f"[Scan #{STATE['scans_count']}] Bloc #{block_num} | Opps: {len(found_opps)} | Flux SmartMoney/Baleines: {len(STATE['whale_alerts'])}")
+                STATE["opportunities"] = found_ops
+                print(f"[Scan #{STATE['scans_count']}] Bloc #{block_num} | Opps: {len(found_ops)} | Flux SmartMoney/Baleines: {len(STATE['whale_alerts'])}")
         except Exception as e:
             RPC_INDEX = (RPC_INDEX + 1) % len(RPC_POOL)
             RPC_URL = RPC_POOL[RPC_INDEX]
             POLYGON_RPC = RPC_URL
             print(f"[Info] Cycle ignore -> Bascule RPC #{RPC_INDEX + 1}: {RPC_URL}")
-await asyncio.sleep(4.5)
+        await asyncio.sleep(4.5)
+
 
 @app.on_event("startup")
 async def startup_event():
