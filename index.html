@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
     <!-- 419 488 71 | 519 7148 | 71427321 893 -->
+     <meta name="Rvby Analysis-signature" content="419 488 71 | 519 7148 | 71427321 893">
     <meta charset="UTF-8">
     <title>Rvby Analysis — Arbitrage Multi-DEX & Radar Smart Money / Baleines</title>
     <link rel="icon" href="/logo_rvby_analysis">
@@ -340,7 +341,9 @@
                 document.getElementById('scans-count').innerText = data.scans_count;
                 document.getElementById('inflow-val').innerText = '$' + Math.round(data.liquidity_flows.inflow_usd).toLocaleString();
                 document.getElementById('outflow-val').innerText = '$' + Math.round(data.liquidity_flows.outflow_usd).toLocaleString();
-                document.getElementById('sentiment-val').innerText = translateDynamicText(data.liquidity_flows.net_sentiment);
+            const smp = data.liquidity_flows.smart_money_pressure;
+            const rawSentiment = smp ? (currentLang === 'fr' ? smp.status_fr : smp.status_en) : translateDynamicText(data.liquidity_flows.net_sentiment);
+            document.getElementById('sentiment-val').innerText = rawSentiment;
                                 const adRes = await fetch('/api/v1/ads');
                 const adPayload = await adRes.json();
                 if (adPayload.ads && adPayload.ads.length > 0) {
@@ -369,14 +372,15 @@
                 const whaleBody = document.getElementById('whale-table');
                 if (data.whale_alerts.length > 0) {
                     whaleBody.innerHTML = data.whale_alerts.map(w => {
-                        let flowCls = w.flow_type.includes('AFFLUX') ? 'inflow' : (w.flow_type.includes('SORTIE') ? 'outflow' : 'transfer');
+                        let flowCls = (w.flow_type.includes('AFFLUX') || w.flow_type.includes('Accumulation') || w.flow_type.includes('DeFi')) ? 'inflow' : ((w.flow_type.includes('SORTIE') || w.flow_type.includes('Depot') || w.flow_type.includes('Sortie') || w.flow_type.includes('Migration')) ? 'outflow' : 'transfer');
                         let tierCls = w.tier.includes('MEGA') ? 'tier-mega' : (w.tier.includes('BALEINE') ? 'tier-whale' : 'tier-smart');
+                        let recBadge = (w.hits_24h && w.hits_24h >= 2) ? ` <span style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:2px 6px;font-size:11px;margin-left:6px;">🔄 ${w.recurrence_badge}</span>` : '';
                         return `
                             <tr>
                                 <td><span class="tier-pill ${tierCls}">${translateDynamicText(w.tier)}</span></td>
                                 <td><strong>${w.token}</strong></td>
                                 <td>$${w.usd_value.toLocaleString()}</td>
-                                <td class="${flowCls}">${translateDynamicText(w.flow_type)}</td>
+                                <td class="${flowCls}">${translateDynamicText(w.flow_type)}${recBadge}</td>
                             </tr>
                         `;
                     }).join('');

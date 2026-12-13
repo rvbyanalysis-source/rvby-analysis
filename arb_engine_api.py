@@ -19,6 +19,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, PlainTextResponse
 from pydantic import BaseModel
+from polygon_entities import classify_flow_context, track_whale_recurrence, update_smart_money_pressure
 
 app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.0.0")
 
@@ -220,6 +221,11 @@ def scan_whales_in_block(block_hex: str, block_num: int):
             receiver = "0x" + log["topics"][2][-40:]
             active_tokens.add(symbol)
 
+            ctx = classify_flow_context(sender, receiver)
+            rec = track_whale_recurrence(sender, receiver, usd_value)
+            pressure = update_smart_money_pressure(ctx["bias"], usd_value)
+            STATE["liquidity_flows"]["smart_money_pressure"] = pressure
+
             if receiver.lower() in known_dex:
                 flow_type = "AFFLUX DEX (ACHAT / LIQUIDITÉ)"
                 STATE["liquidity_flows"]["inflow_usd"] += usd_value
@@ -227,7 +233,7 @@ def scan_whales_in_block(block_hex: str, block_num: int):
                 flow_type = "SORTIE DEX (VENTE / RETRAIT)"
                 STATE["liquidity_flows"]["outflow_usd"] += usd_value
             else:
-                flow_type = "TRANSFERT INTER-WALLETS"
+                flow_type = ctx["context_fr"]
 
             new_alerts.append({
                 "block": block_num,
@@ -239,6 +245,11 @@ def scan_whales_in_block(block_hex: str, block_num: int):
                 "flow_type": flow_type,
                 "from": sender,
                 "to": receiver,
+                "from_entity": ctx["from_entity"],
+                "to_entity": ctx["to_entity"],
+                "intent": ctx["intent"],
+                "recurrence_badge": rec["badge_fr"],
+                "hits_24h": rec["hits_24h"],
                 "timestamp": int(time.time())
             })
 
@@ -248,19 +259,18 @@ def scan_whales_in_block(block_hex: str, block_num: int):
         with open("whales_history.csv", "a", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             if not file_exists:
-                writer.writerow(["timestamp", "block", "tier", "token", "amount", "usd_value", "flow_type", "from", "to", "tx_hash"])
+                writer.writerow(["timestamp", "block", "tier", "token", "amount", "usd_value", "flow_type", "from", "to", "from_entity", "to_entity", "intent", "hits_24h", "tx_hash"])
             for a in new_alerts:
-                writer.writerow([a["timestamp"], a["block"], a["tier"], a["token"], a["amount"], a["usd_value"], a["flow_type"], a["from"], a["to"], a["tx_hash"]])
+                writer.writerow([a["timestamp"], a["block"], a["tier"], a["token"], a["amount"], a["usd_value"], a["flow_type"], a["from"], a["to"], a["from_entity"], a["to_entity"], a["intent"], a["hits_24h"], a["tx_hash"]])
 
-        STATE["liquidity_flows"]["hot_tokens"] = list(active_tokens)
-        net = STATE["liquidity_flows"]["inflow_usd"] - STATE["liquidity_flows"]["outflow_usd"]
-        if net > 15000:
-            STATE["liquidity_flows"]["net_sentiment"] = "HAUSSIER (ACCUMULATION)"
-        elif net < -15000:
-            STATE["liquidity_flows"]["net_sentiment"] = "BAISSIER (DISTRIBUTION)"
-        else:
-            STATE["liquidity_flows"]["net_sentiment"] = "ÉQUILIBRÉ"
-
+    STATE["liquidity_flows"]["hot_tokens"] = list(active_tokens)
+    net = STATE["liquidity_flows"]["inflow_usd"] - STATE["liquidity_flows"]["outflow_usd"]
+    if net > 15000:
+        STATE["liquidity_flows"]["net_sentiment"] = "HAUSSIER (ACCUMULATION)"
+    elif net < -15000:
+        STATE["liquidity_flows"]["net_sentiment"] = "BAISSIER (DISTRIBUTION)"
+    else:
+        STATE["liquidity_flows"]["net_sentiment"] = "EQUILIBRE"
     return list(active_tokens)
 
 
@@ -939,16 +949,21 @@ async def start_social_broadcaster():
                         amt = float(w.get("usd_value", 0))
                         uid = f"{w.get('block')}_{amt}_{w.get('token')}"
                         if amt >= 10000 and uid not in POSTED_SOCIAL_TX:
+
                             POSTED_SOCIAL_TX.add(uid)
-                            msg = (
-                                f"🚨 RVBY WHALE RADAR — POLYGON\n\n"
-                                f"💎 Niveau : {w.get('tier', 'BALEINE')}\n"
-                                f"💰 Montant : ${amt:,.2f} {w.get('token', 'USDC')}\n"
-                                f"📊 Flux : {w.get('flow_type', 'Mouvement DEX')}\n"
-                                f"⛓️ Bloc : #{w.get('block')}\n\n"
-                                f"🌐 Terminal & API IA : https://rvby-analysis.onrender.com/app"
-                            )
-                            send_telegram_alert(msg)
+                        pressure_info = STATE["liquidity_flows"].get("smart_money_pressure", {})
+                        p_status = pressure_info.get("status_fr", "FLUX EQUILIBRE (+0)")
+                        rec_txt = f" | {w.get('recurrence_badge')}" if w.get("hits_24h", 1) >= 2 else ""
+                        msg = (
+                            f"🚨 RVBY WHALE RADAR — POLYGON\n\n"
+                            f"🏷️ Niveau : {w.get('tier', 'BALEINE')}{rec_txt}\n"
+                            f"💰 Montant : ${amt:,.2f} {w.get('token', 'USDC')}\n"
+                            f"📊 Flux : {w.get('flow_type', 'Mouvement DEX')}\n"
+                            f"🧭 Pression 1h : {p_status}\n"
+                            f"⛓️ Bloc : #{w.get('block')}\n\n"
+                            f"🌐 Terminal & API IA : https://rvby-analysis.onrender.com/app"
+                        )
+                        send_telegram_alert(msg)
                         today_utc = time.strftime("%Y-%m-%d", time.gmtime())
                         if X_DAILY_POSTS["date"] != today_utc:
                             X_DAILY_POSTS["date"] = today_utc
