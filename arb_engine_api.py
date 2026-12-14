@@ -411,12 +411,19 @@ def mcp_manifest():
                 {
                     "name": "get_arbitrage_opportunities",
                     "description": "Returns real-time zero-capital flash loan arbitrage routes on Polygon (90% user profit, 10% protocol fee).",
+                    "inputSchema": {"type": "object", "properties": {}},
                     "endpoint": "/api/v1/opportunities",
                     "method": "GET"
                 },
                 {
                     "name": "get_whale_liquidity_flows",
                     "description": "Streams Smart Money ($1k-$10k), Whale ($10k-$50k) and Mega-Whale (>$50k) flows with 100+ CEX/DeFi/Bridge labels, 24h whale recurrence badges and Smart Money Pressure Index (-100 to +100).",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "min_usd": {"type": "number", "description": "Minimum USD transfer threshold (default 1000)"}
+                        }
+                    },
                     "endpoint": "/api/v1/whales",
                     "method": "GET",
                     "auth_header": "X-API-Key"
@@ -424,12 +431,29 @@ def mcp_manifest():
                 {
                     "name": "purchase_pro_api_key",
                     "description": "Submits a Polygon USDC payment tx_hash (49.66 USDC/month) to autonomously unlock a Pro API Key.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "wallet_address": {"type": "string"},
+                            "tx_hash_usdc": {"type": "string"}
+                        },
+                        "required": ["wallet_address", "tx_hash_usdc"]
+                    },
                     "endpoint": "/api/v1/register-key",
                     "method": "POST"
                 },
                 {
                     "name": "register_pro_webhook",
                     "description": "Registers a real-time HTTPS webhook filtered by minimum USD value and flow intent (EXCHANGE_DEPOSIT, ACCUMULATION, CROSS_CHAIN_EXIT_L1, CROSS_CHAIN_EXIT_L2, DEFI_OPERATION).",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "target_url": {"type": "string"},
+                            "min_usd": {"type": "number"},
+                            "intent_filter": {"type": "string"}
+                        },
+                        "required": ["target_url"]
+                    },
                     "endpoint": "/api/v1/webhooks/register",
                     "method": "POST",
                     "auth_header": "X-API-Key"
