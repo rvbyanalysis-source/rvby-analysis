@@ -392,6 +392,12 @@ def register_api_key(req: KeyActivationRequest):
         "message": "Clé API Pro activée. Utilisez le header X-API-Key sur /api/v1/whales."
     }
 
+@app.get("/.well-known/mcp.json/.well-known/glama.json")
+def glama_claim_verification():
+    return {
+        "$schema": "https://" + "glama.ai/mcp/schemas/" + "connector.json",
+        "claim": "glama_claim_509gszEoYxqNWPO40lfNE-pNr898IuG9"
+    }
 
 @app.get("/.well-known/mcp.json")
 def mcp_manifest():
@@ -431,6 +437,33 @@ def mcp_manifest():
             ]
         }
     }
+@app.post("/.well-known/mcp.json")
+async def mcp_well_known_post(request: Request):
+    body = await request.json()
+    rpc_id = body.get("id", 1)
+    method = body.get("method", "")
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "rvby-analysis-defi-whale-engine", "version": "3.2.0"}
+            }
+        }
+    elif method == "tools/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {"tools": mcp_manifest()["capabilities"]["tools"]}
+        }
+    return {
+        "jsonrpc": "2.0",
+        "id": rpc_id,
+        "result": {"status": "ok", "protocol": "Rvby Analysis v3.2.0", "live_opportunities": len(STATE.get("opportunities", [])), "whale_alerts": len(STATE.get("whale_alerts", []))}
+    }
+
 @app.get("/api/v1/export-whales.csv")
 def export_whales_csv(x_api_key: Optional[str] = Header(default=None)):
     if x_api_key not in VALID_API_KEYS:
