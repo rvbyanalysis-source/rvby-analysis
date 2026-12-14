@@ -45,13 +45,13 @@
             <img src="/logo_rvby_analysis" alt="Rvby Analysis">
         </div>
         <div class="title-center">
-            <h1 style="margin:0; font-size:28px; letter-spacing: 1.5px;">RVBY ANALYSIS <span style="font-size:12px; color:#f87171; border:1px solid #7f1d1d; padding:2px 6px; border-radius:4px; vertical-align: middle;">PROTOCOL v3.0</span></h1>
+            <h1 style="margin:0; font-size:28px; letter-spacing: 1.5px;">RVBY ANALYSIS <span style="font-size:12px; color:#f87171; border:1px solid #7f1d1d; padding:2px 6px; border-radius:4px; vertical-align: middle;">PROTOCOL v3.2</span></h1>
             <div id="subtitle-text" style="font-size:13px; color:#9ca3af; margin-top:6px;">Arbitrage Flash Loan (10% Fee) & Flux Smart Money / Baleines API</div>
         </div>
         <div class="actions-right">
                         <div class="wallet-row">
                 <span class="badge" id="block-badge">Connexion Polygon...</span>
-                <button class="btn" style="background:#141419; border-color:#7f1d1d;" onclick="openStoreModal()">📢 Sponsoriser / API Pro</button>
+                <button class="btn" style="background:#141419; border-color:#7f1d1d;" id="btn-store" onclick="openStoreModal()">📢 Sponsoriser / API Pro</button>
                 <button class="btn" id="wallet-btn" onclick="connectWallet()">Connecter Wallet</button>
             </div>
             <div class="lang-row">
@@ -226,6 +226,13 @@
             document.getElementById('btn-en').classList.toggle('active', lang === 'en');
             const t = I18N[lang];
             document.getElementById('subtitle-text').innerText = t.subtitle;
+                   const btnStore = document.getElementById('btn-store');
+       if (btnStore) btnStore.innerText = lang === 'fr' ? '💎 Sponsoriser / API Pro' : '💎 Sponsor / Pro API';
+       const adLink = document.getElementById('ad-link');
+       if (adLink) adLink.innerHTML = lang === 'fr' ? 'En savoir plus &rarr;' : 'Learn more &rarr;';
+       const adYour = document.querySelector('#ad-banner button');
+       if (adYour) adYour.innerText = lang === 'fr' ? '+ Votre pub ici' : '+ Your ad here';
+
             if (!connectedAccount) {
                 document.getElementById('wallet-btn').innerText = t.connect;
             }
@@ -250,16 +257,24 @@
         }
 
         function translateDynamicText(text) {
-            if (currentLang === 'fr') return text;
+            if (!text || currentLang === 'fr') return text;
             return text
-                .replace("NEUTRE", "NEUTRAL")
-                .replace("ÉQUILIBRÉ", "BALANCED")
-                .replace("HAUSSIER (ACCUMULATION)", "BULLISH (ACCUMULATION)")
-                .replace("BAISSIER (DISTRIBUTION)", "BEARISH (DISTRIBUTION)")
-                .replace("BALEINE", "WHALE")
-                .replace("AFFLUX DEX (ACHAT / LIQUIDITÉ)", "DEX INFLOW (BUY / LIQUIDITY)")
-                .replace("SORTIE DEX (VENTE / RETRAIT)", "DEX OUTFLOW (SELL / WITHDRAW)")
-                .replace("TRANSFERT INTER-WALLETS", "INTER-WALLET TRANSFER");
+                .replace(/NEUTRE/g, "NEUTRAL")
+                .replace(/ÉQUILIBRÉ|EQUILIBRE/g, "BALANCED")
+                .replace(/HAUSSIER \(ACCUMULATION\)/g, "BULLISH (ACCUMULATION)")
+                .replace(/BAISSIER \(DISTRIBUTION\)/g, "BEARISH (DISTRIBUTION)")
+                .replace(/BALEINE/g, "WHALE")
+                .replace(/AFFLUX DEX \(ACHAT \/ LIQUIDITÉ\)/g, "DEX INFLOW (BUY / LIQUIDITY)")
+                .replace(/SORTIE DEX \(VENTE \/ RETRAIT\)/g, "DEX OUTFLOW (SELL / WITHDRAW)")
+                .replace(/TRANSFERT INTER-WALLETS/g, "INTER-WALLET TRANSFER")
+                .replace(/Transfert Prive/g, "Private Transfer")
+                .replace(/Portefeuille Prive/g, "Private Wallet")
+                .replace(/Operation DeFi/g, "DeFi Liquidity")
+                .replace(/Depot Exchange/g, "Exchange Deposit")
+                .replace(/Sortie vers Ethereum L1/g, "Bridge Out to ETH L1")
+                .replace(/Migration Layer 2/g, "Bridge Out to Layer 2")
+                .replace(/Recurrent/g, "Recurring")
+                .replace(/Nouveau Wallet/g, "New Wallet");
         }
         let detectedProviders = [];
         window.addEventListener("eip6963:announceProvider", (event) => {
@@ -374,7 +389,7 @@
                     whaleBody.innerHTML = data.whale_alerts.map(w => {
                         let flowCls = (w.flow_type.includes('AFFLUX') || w.flow_type.includes('Accumulation') || w.flow_type.includes('DeFi')) ? 'inflow' : ((w.flow_type.includes('SORTIE') || w.flow_type.includes('Depot') || w.flow_type.includes('Sortie') || w.flow_type.includes('Migration')) ? 'outflow' : 'transfer');
                         let tierCls = w.tier.includes('MEGA') ? 'tier-mega' : (w.tier.includes('BALEINE') ? 'tier-whale' : 'tier-smart');
-                        let recBadge = (w.hits_24h && w.hits_24h >= 2) ? ` <span style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:2px 6px;font-size:11px;margin-left:6px;">🔄 ${w.recurrence_badge}</span>` : '';
+                        let recBadge = (w.hits_24h && w.hits_24h >= 2) ? ` <span style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:2px 6px;font-size:11px;margin-left:6px;">🔄 ${translateDynamicText(w.recurrence_badge)}</span>` : '';
                         return `
                             <tr>
                                 <td><span class="tier-pill ${tierCls}">${translateDynamicText(w.tier)}</span></td>

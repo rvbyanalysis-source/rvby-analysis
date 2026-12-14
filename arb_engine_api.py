@@ -20,8 +20,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, PlainTextResponse
 from pydantic import BaseModel
 from polygon_entities import classify_flow_context, track_whale_recurrence, update_smart_money_pressure
+from v32_extensions import v32_router, dispatch_pro_webhooks
 
-app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.0.0")
+app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,7 +30,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.include_router(v32_router)
 # Connexion Multi-RPC Polygon avec bascule automatique anti-429
 RPC_FALLBACKS = [
     "https://polygon-bor-rpc." + "publicnode.com",
@@ -252,6 +253,7 @@ def scan_whales_in_block(block_hex: str, block_num: int):
                 "hits_24h": rec["hits_24h"],
                 "timestamp": int(time.time())
             })
+            dispatch_pro_webhooks(new_alerts[-1], pressure)
 
     if new_alerts:
         STATE["whale_alerts"] = (new_alerts + STATE["whale_alerts"])[:40]
