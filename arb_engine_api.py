@@ -397,28 +397,36 @@ def register_api_key(req: KeyActivationRequest):
 def mcp_manifest():
     return {
         "schema_version": "1.0",
-        "name": "Rvby Analysis-defi-whale-engine",
-        "description": "Autonomous Polygon Multi-DEX Flash Loan Arbitrage & Smart Money / Whale Liquidity Radar.",
+        "version": "3.2.0",
+        "name": "rvby-analysis-defi-whale-engine",
+        "description": "Autonomous Polygon Multi-DEX Flash Loan Arbitrage, 100+ Entity Smart Money & Cross-Chain Whale Intelligence (ETH L1 / L2), Live Smart Money Pressure Index (-100 to +100) & Real-Time Pro Webhooks.",
         "capabilities": {
             "tools": [
                 {
                     "name": "get_arbitrage_opportunities",
-                    "description": "Returns real-time zero-capital Flash Loan arbitrage routes on Polygon (90% user profit, 10% protocol fee).",
+                    "description": "Returns real-time zero-capital flash loan arbitrage routes on Polygon (90% user profit, 10% protocol fee).",
                     "endpoint": "/api/v1/opportunities",
                     "method": "GET"
                 },
                 {
                     "name": "get_whale_liquidity_flows",
-                    "description": "Streams Smart Money (1k-10k$), Whale (10k-50k$) and Mega-Whale (>50k$) inflows/outflows.",
+                    "description": "Streams Smart Money ($1k-$10k), Whale ($10k-$50k) and Mega-Whale (>$50k) flows with 100+ CEX/DeFi/Bridge labels, 24h whale recurrence badges and Smart Money Pressure Index (-100 to +100).",
                     "endpoint": "/api/v1/whales",
                     "method": "GET",
                     "auth_header": "X-API-Key"
                 },
                 {
                     "name": "purchase_pro_api_key",
-                    "description": "Submits a Polygon USDC payment tx_hash to autonomously unlock an unlimited Pro API Key.",
+                    "description": "Submits a Polygon USDC payment tx_hash (49.66 USDC/month) to autonomously unlock a Pro API Key.",
                     "endpoint": "/api/v1/register-key",
                     "method": "POST"
+                },
+                {
+                    "name": "register_pro_webhook",
+                    "description": "Registers a real-time HTTPS webhook filtered by minimum USD value and flow intent (EXCHANGE_DEPOSIT, ACCUMULATION, CROSS_CHAIN_EXIT_L1, CROSS_CHAIN_EXIT_L2, DEFI_OPERATION).",
+                    "endpoint": "/api/v1/webhooks/register",
+                    "method": "POST",
+                    "auth_header": "X-API-Key"
                 }
             ]
         }
@@ -713,16 +721,19 @@ def admin_dashboard(key: str = ""):
 @app.get("/llms.txt", response_class=PlainTextResponse)
 def llms_txt():
     base = "https://" + "rvby-analysis." + "onrender.com"
-    return f"""# Rvby Analysis Protocol v3.0 (Polygon Mainnet)
-> Zero-capital Multi-DEX Flash Loan Arbitrage Engine, Real-Time Smart Money & Whale Liquidity Radar, and Autonomous AI Agent MCP Server on Polygon Mainnet (Chain ID 137).
+    return f"""# Rvby Analysis Protocol v3.2 (Polygon Mainnet)
+> Zero-Capital Multi-DEX Flash Loan Arbitrage Engine, 100+ Entity Smart Money & Cross-Chain Whale Radar (ETH L1 / Layer 2), Live Smart Money Pressure Barometer (-100 to +100), and Autonomous AI Agent MCP Server on Polygon Mainnet (Chain ID 137).
 
 ## Core Capabilities & Endpoints
 - Web Dashboard (FR/ENG): {base}/app
-- MCP Discovery Manifest: {base}/.well-known/mcp.json
-- Real-Time Whale & Smart Money Feed: GET {base}/api/v1/whales?min_usd=1000
+- Embeddable Live Whale Widget (HTML/iframe): {base}/widget/whales
+- MCP Discovery Manifest (v3.2.0): {base}/.well-known/mcp.json
+- Real-time Whale & Smart Money Feed: GET {base}/api/v1/whales?min_usd=1000 (Header: X-API-Key)
+- Real-time Custom Pro Webhooks: POST {base}/api/v1/webhooks/register (Header: X-API-Key)
 - Historical Whale CSV Export (Pro): GET {base}/api/v1/export-whales.csv (Header: X-API-Key)
 - Active Sponsored Ads Carousel: GET {base}/api/v1/ads
 - Treasury & On-Chain Pricing Info: GET {base}/api/v1/treasury-info
+
 
 ## Autonomous On-Chain USDC Payments (Polygon Mainnet)
 AI Agents and bots can self-provision API keys or sponsor ad slots by sending USDC (Native or USDC.e) on Polygon Mainnet to Treasury Wallet `{TREASURY_WALLET}` and submitting the transaction hash:
