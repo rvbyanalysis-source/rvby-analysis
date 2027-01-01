@@ -240,20 +240,20 @@ def dynamic_llms_txt(request: Request):
 {intel_lines}
 """
 
-    @v34_pseo_router.get("/.well-known/mcp.json")
-    def dynamic_mcp_manifest():
-        """Manifeste MCP enrichi dynamiquement avec les requetes les plus demandees et la Charte Ethique."""
-        top_keywords = [info["keyword"] for _, info in sorted(DEMAND_SIGNALS.items(), key=lambda x: x[1]["hits"], reverse=True)[:8]]
-        return {
-            "schema_version": "1.0",
-            "name": "rvby-analysis-polygon-intelligence",
-            "version": "3.4.0",
-            "description": "Autonomous Polygon PoS Whale Radar, Flash Loan Arbitrage & AI Behavioral Intelligence (100% Non-Custodial).",
-            "endpoint": f"{APP_BASE_URL}/mcp",
-            "trending_topics": top_keywords,
-            "intelligence_hub": f"{APP_BASE_URL}/intel",
-            "llms_txt": f"{APP_BASE_URL}/llms.txt",
-            "ethics_charter": {
+@v34_pseo_router.get("/.well-known/mcp.json")
+def dynamic_mcp_manifest():
+    """Manifeste MCP enrichi dynamiquement avec les requetes les plus demandees et la Charte Ethique."""
+    top_keywords = [info["keyword"] for _, info in sorted(DEMAND_SIGNALS.items(), key=lambda x: x[1]["hits"], reverse=True)[:8]]
+    return {
+        "schema_version": "1.0",
+        "name": "rvby-analysis-polygon-intelligence",
+        "version": "3.4.0",
+        "description": "Autonomous Polygon PoS Whale Radar, Flash Loan Arbitrage & AI Behavioral Intelligence (100% Non-Custodial).",
+        "endpoint": f"{APP_BASE_URL}/mcp",
+        "trending_topics": top_keywords,
+        "intelligence_hub": f"{APP_BASE_URL}/intel",
+        "llms_txt": f"{APP_BASE_URL}/llms.txt",
+        "ethics_charter": {
             "motto": RVBY_ETHICS_CHARTER["motto_en"],
             "priority_order": ["humans", "ai_agents", "capital", "platform_reputation"],
             "url": f"{APP_BASE_URL}/ethics"
