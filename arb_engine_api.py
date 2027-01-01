@@ -17,13 +17,18 @@ import uuid
 from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, PlainTextResponse
 from pydantic import BaseModel
 from polygon_entities import classify_flow_context, track_whale_recurrence, update_smart_money_pressure
 from v32_extensions import v32_router, dispatch_pro_webhooks
+from v33_intelligence import v33_intel_router, analyze_and_learn_whale, WHALE_PROFILES
+from v33_growth_automation import v33_growth_router, post_to_bluesky, post_to_discord, start_v33_growth_scheduler
+from v34_pseo_demand_engine import v34_pseo_router, record_demand_signal, start_pseo_cron_24h, DEMAND_SIGNALS
 
-app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.2.0")
+app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.3.0")
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,6 +36,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(v32_router)
+app.include_router(v33_intel_router)
+app.include_router(v33_growth_router)
+app.include_router(v34_pseo_router)
+
+
 # Connexion Multi-RPC Polygon avec bascule automatique anti-429
 RPC_FALLBACKS = [
     "https://polygon-bor-rpc." + "publicnode.com",
@@ -253,7 +263,12 @@ def scan_whales_in_block(block_hex: str, block_num: int):
                 "hits_24h": rec["hits_24h"],
                 "timestamp": int(time.time())
             })
+            intel = analyze_and_learn_whale(new_alerts[-1], pressure)
+            if intel:
+                new_alerts[-1]["ai_conviction_score"] = intel.get("conviction_score", 50)
+                new_alerts[-1]["ai_diagnostic"] = intel.get("ai_diagnostic", "")
             dispatch_pro_webhooks(new_alerts[-1], pressure)
+
 
     if new_alerts:
         STATE["whale_alerts"] = (new_alerts + STATE["whale_alerts"])[:40]
@@ -1010,43 +1025,48 @@ def test_telegram(key: str = ""):
 
 @app.on_event("startup")
 async def start_social_broadcaster():
+    asyncio.create_task(start_v33_growth_scheduler(STATE, WHALE_PROFILES))
+    asyncio.create_task(start_pseo_cron_24h(STATE))
+
     async def loop():
         await asyncio.sleep(20)
         while True:
             try:
-                if TELEGRAM_BOT_TOKEN and STATE.get("whale_alerts"):
+                if STATE.get("whale_alerts"):
                     for w in list(STATE["whale_alerts"]):
                         amt = float(w.get("usd_value", 0))
                         uid = f"{w.get('block')}_{amt}_{w.get('token')}"
                         if amt >= 10000 and uid not in POSTED_SOCIAL_TX:
-
                             POSTED_SOCIAL_TX.add(uid)
-                        pressure_info = STATE["liquidity_flows"].get("smart_money_pressure", {})
-                        p_status = pressure_info.get("status_fr", "FLUX EQUILIBRE (+0)")
-                        rec_txt = f" | {w.get('recurrence_badge')}" if w.get("hits_24h", 1) >= 2 else ""
-                        msg = (
-                            f"🚨 RVBY WHALE RADAR — POLYGON\n\n"
-                            f"🏷️ Niveau : {w.get('tier', 'BALEINE')}{rec_txt}\n"
-                            f"💰 Montant : ${amt:,.2f} {w.get('token', 'USDC')}\n"
-                            f"📊 Flux : {w.get('flow_type', 'Mouvement DEX')}\n"
-                            f"🧭 Pression 1h : {p_status}\n"
-                            f"⛓️ Bloc : #{w.get('block')}\n\n"
-                            f"🌐 Terminal & API IA : https://rvby-analysis.onrender.com/app"
-                        )
-                        send_telegram_alert(msg)
-                        today_utc = time.strftime("%Y-%m-%d", time.gmtime())
-                        if X_DAILY_POSTS["date"] != today_utc:
-                            X_DAILY_POSTS["date"] = today_utc
-                            X_DAILY_POSTS["count"] = 0
-                        if amt >= X_MIN_WHALE_USD and X_DAILY_POSTS["count"] < X_MAX_POSTS_PER_DAY:
-                            ok_x, _ = post_to_x(msg)
-                            if ok_x:
-                                X_DAILY_POSTS["count"] += 1
+                            pressure_info = STATE["liquidity_flows"].get("smart_money_pressure", {})
+                            p_status = pressure_info.get("status_fr", "FLUX EQUILIBRE (+0)")
+                            rec_txt = f" | {w.get('recurrence_badge')}" if w.get("hits_24h", 1) >= 2 else ""
+                            app_url = "https://" + "rvby-analysis" + "about:sanitized"
+                            msg = (
+                                f"🚨 RVBY WHALE RADAR — POLYGON\n\n"
+                                f"🏷️ Niveau : {w.get('tier', 'BALEINE')}{rec_txt}\n"
+                                f"💰 Montant : ${amt:,.2f} {w.get('token', 'USDC')}\n"
+                                f"📊 Flux : {w.get('from_entity', 'Wallet')} -> {w.get('to_entity', 'Wallet')}\n"
+                                f"🧭 Pression 1h : {p_status}\n"
+                                f"⛓️ Bloc : #{w.get('block')}\n\n"
+                                f"🌐 Terminal & API IA : {app_url}"
+                            )
+                            if TELEGRAM_BOT_TOKEN:
+                                send_telegram_alert(msg)
+                            post_to_bluesky(msg)
+                            post_to_discord(msg)
+                            today_utc = time.strftime("%Y-%m-%d", time.gmtime())
+                            if X_DAILY_POSTS["date"] != today_utc:
+                                X_DAILY_POSTS["date"] = today_utc
+                                X_DAILY_POSTS["count"] = 0
+                            if amt >= X_MIN_WHALE_USD and X_DAILY_POSTS["count"] < X_MAX_POSTS_PER_DAY:
+                                ok_x, _ = post_to_x(msg)
+                                if ok_x:
+                                    X_DAILY_POSTS["count"] += 1
                             break
-
             except Exception:
                 pass
-            await asyncio.sleep(900)  # Publie max 1 alerte majeure toutes les 15 min
+            await asyncio.sleep(900)
     asyncio.create_task(loop())
 
 @app.get("/app", response_class=HTMLResponse)
