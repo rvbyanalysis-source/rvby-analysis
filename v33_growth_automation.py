@@ -65,9 +65,9 @@ def robots_txt():
 @v33_growth_router.get("/sitemap.xml")
 def sitemap_xml():
     from v34_pseo_demand_engine import DEMAND_SIGNALS
-    urls = ["/app", "/intel", "/widget/whales", "/.well-known/mcp.json", "/llms.txt"] + [
-        f"/intel/{s}" for s in DEMAND_SIGNALS.keys()
-    ]
+    urls = ["/app", "/intel", "/ethics", "/widget/whales", "/.well-known/mcp.json", "/llms.txt"] + [
+    f"/intel/{s}" for s in DEMAND_SIGNALS.keys()
+]
     items = "".join([f"<url><loc>{APP_BASE_URL}{u}</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>" for u in urls])
     ns = "http://" + "www.sitemaps.org" + "/schemas/sitemap/0.9"
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="{ns}">{items}</urlset>'

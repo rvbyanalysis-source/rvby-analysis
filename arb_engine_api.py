@@ -24,7 +24,7 @@ from polygon_entities import classify_flow_context, track_whale_recurrence, upda
 from v32_extensions import v32_router, dispatch_pro_webhooks
 from v33_intelligence import v33_intel_router, analyze_and_learn_whale, WHALE_PROFILES
 from v33_growth_automation import v33_growth_router, post_to_bluesky, post_to_discord, start_v33_growth_scheduler
-from v34_pseo_demand_engine import v34_pseo_router, record_demand_signal, start_pseo_cron_24h, DEMAND_SIGNALS
+from v34_pseo_demand_engine import v34_pseo_router, record_demand_signal, start_pseo_cron_24h, dynamic_mcp_manifest, DEMAND_SIGNALS
 
 app = FastAPI(title="Rvby Analysis HFT, Whale Radar & MCP Server", version="3.3.0")
 
@@ -407,75 +407,13 @@ def register_api_key(req: KeyActivationRequest):
         "message": "Clé API Pro activée. Utilisez le header X-API-Key sur /api/v1/whales."
     }
 
-@app.get("/.well-known/mcp.json/.well-known/glama.json")
+@app.get("/.well-known/glama.json")
 def glama_claim_verification():
     return {
         "$schema": "https://" + "glama.ai/mcp/schemas/" + "connector.json",
         "claim": "glama_claim_509gszEoYxqNWPO40lfNE-pNr898IuG9"
     }
 
-@app.get("/.well-known/mcp.json")
-def mcp_manifest():
-    return {
-        "schema_version": "1.0",
-        "version": "3.2.0",
-        "name": "rvby-analysis-defi-whale-engine",
-        "description": "Autonomous Polygon Multi-DEX Flash Loan Arbitrage, 100+ Entity Smart Money & Cross-Chain Whale Intelligence (ETH L1 / L2), Live Smart Money Pressure Index (-100 to +100) & Real-Time Pro Webhooks.",
-        "capabilities": {
-            "tools": [
-                {
-                    "name": "get_arbitrage_opportunities",
-                    "description": "Returns real-time zero-capital flash loan arbitrage routes on Polygon (90% user profit, 10% protocol fee).",
-                    "inputSchema": {"type": "object", "properties": {}},
-                    "endpoint": "/api/v1/opportunities",
-                    "method": "GET"
-                },
-                {
-                    "name": "get_whale_liquidity_flows",
-                    "description": "Streams Smart Money ($1k-$10k), Whale ($10k-$50k) and Mega-Whale (>$50k) flows with 100+ CEX/DeFi/Bridge labels, 24h whale recurrence badges and Smart Money Pressure Index (-100 to +100).",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {
-                            "min_usd": {"type": "number", "description": "Minimum USD transfer threshold (default 1000)"}
-                        }
-                    },
-                    "endpoint": "/api/v1/whales",
-                    "method": "GET",
-                    "auth_header": "X-API-Key"
-                },
-                {
-                    "name": "purchase_pro_api_key",
-                    "description": "Submits a Polygon USDC payment tx_hash (49.66 USDC/month) to autonomously unlock a Pro API Key.",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {
-                            "wallet_address": {"type": "string"},
-                            "tx_hash_usdc": {"type": "string"}
-                        },
-                        "required": ["wallet_address", "tx_hash_usdc"]
-                    },
-                    "endpoint": "/api/v1/register-key",
-                    "method": "POST"
-                },
-                {
-                    "name": "register_pro_webhook",
-                    "description": "Registers a real-time HTTPS webhook filtered by minimum USD value and flow intent (EXCHANGE_DEPOSIT, ACCUMULATION, CROSS_CHAIN_EXIT_L1, CROSS_CHAIN_EXIT_L2, DEFI_OPERATION).",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {
-                            "target_url": {"type": "string"},
-                            "min_usd": {"type": "number"},
-                            "intent_filter": {"type": "string"}
-                        },
-                        "required": ["target_url"]
-                    },
-                    "endpoint": "/api/v1/webhooks/register",
-                    "method": "POST",
-                    "auth_header": "X-API-Key"
-                }
-            ]
-        }
-    }
 @app.post("/.well-known/mcp.json")
 async def mcp_well_known_post(request: Request):
     body = await request.json()
@@ -488,19 +426,19 @@ async def mcp_well_known_post(request: Request):
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "rvby-analysis-defi-whale-engine", "version": "3.2.0"}
+                "serverInfo": {"name": "rvby-analysis-defi-whale-engine", "version": "3.4.0"}
             }
         }
     elif method == "tools/list":
         return {
             "jsonrpc": "2.0",
             "id": rpc_id,
-            "result": {"tools": mcp_manifest()["capabilities"]["tools"]}
+            "result": {"tools": dynamic_mcp_manifest()["capabilities"]["tools"]}
         }
     return {
         "jsonrpc": "2.0",
         "id": rpc_id,
-        "result": {"status": "ok", "protocol": "Rvby Analysis v3.2.0", "live_opportunities": len(STATE.get("opportunities", [])), "whale_alerts": len(STATE.get("whale_alerts", []))}
+        "result": {"status": "ok", "protocol": "Rvby Analysis v3.4.0", "live_opportunities": len(STATE.get("opportunities", [])), "whale_alerts": len(STATE.get("whale_alerts", []))}
     }
 
 @app.get("/api/v1/export-whales.csv")
@@ -790,35 +728,7 @@ def admin_dashboard(key: str = ""):
     </body>
     </html>
     """
-@app.get("/llms.txt", response_class=PlainTextResponse)
-def llms_txt():
-    base = "https://" + "rvby-analysis." + "onrender.com"
-    return f"""# Rvby Analysis Protocol v3.2 (Polygon Mainnet)
-> Zero-Capital Multi-DEX Flash Loan Arbitrage Engine, 100+ Entity Smart Money & Cross-Chain Whale Radar (ETH L1 / Layer 2), Live Smart Money Pressure Barometer (-100 to +100), and Autonomous AI Agent MCP Server on Polygon Mainnet (Chain ID 137).
 
-## Core Capabilities & Endpoints
-- Web Dashboard (FR/ENG): {base}/app
-- Embeddable Live Whale Widget (HTML/iframe): {base}/widget/whales
-- MCP Discovery Manifest (v3.2.0): {base}/.well-known/mcp.json
-- Real-time Whale & Smart Money Feed: GET {base}/api/v1/whales?min_usd=1000 (Header: X-API-Key)
-- Real-time Custom Pro Webhooks: POST {base}/api/v1/webhooks/register (Header: X-API-Key)
-- Historical Whale CSV Export (Pro): GET {base}/api/v1/export-whales.csv (Header: X-API-Key)
-- Active Sponsored Ads Carousel: GET {base}/api/v1/ads
-- Treasury & On-Chain Pricing Info: GET {base}/api/v1/treasury-info
-
-
-## Autonomous On-Chain USDC Payments (Polygon Mainnet)
-AI Agents and bots can self-provision API keys or sponsor ad slots by sending USDC (Native or USDC.e) on Polygon Mainnet to Treasury Wallet `{TREASURY_WALLET}` and submitting the transaction hash:
-- Pro API Key (30 days unlimited access + CSV): POST {base}/api/v1/register-key?tx_hash=0x...&plan=api_pro (49.66 USDC)
-- Single Historical CSV Export: POST {base}/api/v1/register-key?tx_hash=0x...&plan=csv (19.66 USDC)
-- Sponsored Ad Slot (Web + AI API Context): POST {base}/api/v1/buy-ad?sponsor=...&plan=24h|7d|30d&headline_fr=...&headline_en=...&ai_agent_prompt=...&target_url=...&tx_hash=0x...
-  - 24h Flash Pack: 29.66 USDC
-  - 7d Weekly Pack: 149.66 USDC
-  - 30d Institutional Pack: 449.66 USDC
-
-## Verified Smart Contract (Polygon Mainnet)
-- OmniArbFlashExecutor: `{EXECUTOR_CONTRACT}` (0% Balancer Flash Loan fee, 90% net profit to executor, 10% protocol fee).
-"""
 X_CLIENT_ID = os.getenv("X_CLIENT_ID", "").strip()
 X_CLIENT_SECRET = os.getenv("X_CLIENT_SECRET", "").strip()
 X_TOKENS_FILE = "x_tokens.json"
