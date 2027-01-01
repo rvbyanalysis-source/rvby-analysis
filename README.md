@@ -1,5 +1,5 @@
 # 💎 Rvby Analysis Protocol v3.0 — Multi-DEX Flash Loan Arbitrage, Whale Radar & MCP Server
-
+[![Rvby Analysis — Polygon Whale Radar & Flash Loan Arbitrage MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/com.onrender.rvby-analysis/rvby-analysis-polygon-whale-radar-and-flash-loan-arbitrage/badges/score.svg)](https://glama.ai/mcp/connectors/com.onrender.rvby-analysis/rvby-analysis-polygon-whale-radar-and-flash-loan-arbitrage)
 [![Polygon Mainnet](https://shields.io)](https://polygonscan.com)
 [![MCP Ready](https://shields.io)](https://rvby-analysis.onrender.com//.well-known/mcp.json)
 [![Verified Contract](https://shields.io)](https://polygonscan.com)
