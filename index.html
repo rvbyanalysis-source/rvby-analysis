@@ -71,16 +71,28 @@
         </div>
     </div>
 
-    <div class="security-banner" id="security-banner">
-        <strong>🛡️ SÉCURITÉ MAXIMALE : NOUS NE DEMANDONS JAMAIS DE CLÉ PRIVÉE NI DE PHRASE SECRÈTE (SEED PHRASE)</strong>
-        <span>Protocole 100 % Non-Custodial — Vos fonds restent en permanence sous votre contrôle exclusif sur Polygon PoS.</span>
+        <div class="security-banner" id="security-banner">
+        <strong id="sec-h">🛡️ SÉCURITÉ MAXIMALE : NOUS NE DEMANDONS JAMAIS DE CLÉ PRIVÉE NI DE PHRASE SECRÈTE (SEED PHRASE)</strong>
+        <span id="sec-p">Protocole 100 % Non-Custodial — Vos fonds restent en permanence sous votre contrôle exclusif sur Polygon PoS.</span>
     </div>
 
-    <div class="waitlist-bar">
+    <div class="waitlist-bar" id="wl-box" style="display:none;">
         <div>
-            <strong style="color:#fbbf24;">⏳ LISTE D'ATTENTE VIP & HAUTE DEMANDE :</strong>
-            <span style="color:#d4d4d8;">Garantissez votre accès fluide et vos rapports IA prioritaires en cas de pic de trafic.</span>
+            <strong id="wl-h" style="color:#fbbf24;">⏳ LISTE D'ATTENTE VIP & HAUTE DEMANDE :</strong>
+            <span id="wl-p" style="color:#d4d4d8;">Garantissez votre accès fluide et vos rapports IA prioritaires en cas de pic de trafic.</span>
         </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="waitlist-contact" placeholder="Email ou Wallet 0x..." style="width:190px;">
+            <select id="waitlist-role">
+                <option value="Trader">Trader</option>
+                <option value="AI Agent" id="wl-opt1">Agent IA / MCP</option>
+                <option value="LP" id="wl-opt2">Fournisseur Liquidité</option>
+            </select>
+            <button class="btn" id="wl-b" style="padding:6px 12px; font-size:12px;" onclick="joinWaitlist()">Rejoindre</button>
+            <span id="waitlist-msg" style="font-size:12px; color:#34d399;"></span>
+        </div>
+    </div>
+
         <div style="display:flex; gap:6px; align-items:center;">
             <input type="text" id="waitlist-contact" placeholder="Email ou Wallet 0x..." style="width:190px;">
             <select id="waitlist-role">
@@ -256,16 +268,40 @@
 
         function setLang(lang) {
             currentLang = lang;
-            document.getElementById('btn-fr').classList.toggle('active', lang === 'fr');
-            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+            const isFr = lang === 'fr';
+            document.getElementById('btn-fr').classList.toggle('active', isFr);
+            document.getElementById('btn-en').classList.toggle('active', !isFr);
             const t = I18N[lang];
             document.getElementById('subtitle-text').innerText = t.subtitle;
-                   const btnStore = document.getElementById('btn-store');
-       if (btnStore) btnStore.innerText = lang === 'fr' ? '💎 Sponsoriser / API Pro' : '💎 Sponsor / Pro API';
-       const adLink = document.getElementById('ad-link');
-       if (adLink) adLink.innerHTML = lang === 'fr' ? 'En savoir plus &rarr;' : 'Learn more &rarr;';
-       const adYour = document.querySelector('#ad-banner button');
-       if (adYour) adYour.innerText = lang === 'fr' ? '+ Votre pub ici' : '+ Your ad here';
+            const btnStore = document.getElementById('btn-store');
+            if (btnStore) btnStore.innerText = isFr ? '💎 Sponsoriser / API Pro' : '💎 Sponsor / Pro API';
+            const adLink = document.getElementById('ad-link');
+            if (adLink) adLink.innerHTML = isFr ? 'En savoir plus &rarr;' : 'Learn more &rarr;';
+            const adYour = document.querySelector('#ad-banner button');
+            if (adYour) adYour.innerText = isFr ? '+ Votre pub ici' : '+ Your ad here';
+
+            document.getElementById('sec-h').innerText = isFr
+                ? '🛡️ SÉCURITÉ MAXIMALE : NOUS NE DEMANDONS JAMAIS DE CLÉ PRIVÉE NI DE PHRASE SECRÈTE (SEED PHRASE)'
+                : '🛡️ MAXIMUM SECURITY: WE NEVER ASK FOR PRIVATE KEYS OR SEED PHRASES';
+            document.getElementById('sec-p').innerText = isFr
+                ? 'Protocole 100 % Non-Custodial — Vos fonds restent en permanence sous votre contrôle exclusif sur Polygon PoS.'
+                : '100% Non-Custodial Protocol — Your funds remain under your exclusive control on Polygon PoS at all times.';
+            document.getElementById('wl-h').innerText = isFr
+                ? '⏳ LISTE D\'ATTENTE VIP & HAUTE DEMANDE :'
+                : '⏳ VIP & HIGH-DEMAND WAITLIST:';
+            document.getElementById('wl-p').innerText = isFr
+                ? 'Garantissez votre accès fluide et vos rapports IA prioritaires en cas de pic de trafic.'
+                : 'Guarantee smooth access and priority AI reports during peak traffic spikes.';
+            document.getElementById('wl-opt1').innerText = isFr ? 'Agent IA / MCP' : 'AI Agent / MCP';
+            document.getElementById('wl-opt2').innerText = isFr ? 'Fournisseur Liquidité' : 'Liquidity Provider';
+            document.getElementById('wl-b').innerText = isFr ? 'Rejoindre' : 'Join';
+            document.getElementById('ft-motto').innerText = isFr
+                ? 'Rvby se met à rendre service, arrête de vouloir briller'
+                : 'Rvby exists to serve, not to show off';
+            document.getElementById('ft-prio').innerText = isFr
+                ? 'Priorité : 1. Humains • 2. Agents IA • 3. Argent • 4. Image du site'
+                : 'Priority: 1. Humans • 2. AI Agents • 3. Capital • 4. Platform Reputation';
+            document.getElementById('ft-eth').innerText = isFr ? 'Charte Éthique' : 'Ethics Charter';
 
             if (!connectedAccount) {
                 document.getElementById('wallet-btn').innerText = t.connect;
@@ -385,6 +421,10 @@
             try {
                 const res = await fetch('/api/v1/status');
                 const data = await res.json();
+                const wl = document.getElementById('wl-box');
+                if (wl) {
+                    wl.style.display = (data.high_traffic || (data.active_clients && data.active_clients >= 25)) ? 'flex' : 'none';
+                }
 
                 document.getElementById('block-badge').innerText = `${t.polygonBlock}${data.latest_block}`;
                 document.getElementById('scans-count').innerText = data.scans_count;
@@ -525,78 +565,13 @@
                 msgEl.innerText = '❌ ' + e.message;
             }
         }
-        async function joinWaitlist() {
-            const contact = document.getElementById('waitlist-contact').value.trim();
-            const role = document.getElementById('waitlist-role').value;
-            const msgEl = document.getElementById('waitlist-msg');
-            if (!contact) { msgEl.style.color = '#f87171'; msgEl.innerText = 'Entrez un email ou wallet 0x...'; return; }
-            try {
-                const r = await fetch('/api/v1/waitlist', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contact, role })
-                });
-                const d = await r.json();
-                if (!r.ok) throw new Error(d.detail || 'Erreur');
-                msgEl.style.color = '#34d399';
-                msgEl.innerText = `✅ Inscrit (#${d.position}) !`;
-                document.getElementById('waitlist-contact').value = '';
-            } catch (e) {
-                msgEl.style.color = '#f87171';
-                msgEl.innerText = '❌ ' + e.message;
-            }
-        }
-        async function joinWaitlist() {
-            const contact = document.getElementById('waitlist-contact').value.trim();
-            const role = document.getElementById('waitlist-role').value;
-            const msgEl = document.getElementById('waitlist-msg');
-            if (!contact) { msgEl.style.color = '#f87171'; msgEl.innerText = 'Entrez un email ou wallet 0x...'; return; }
-            try {
-                const r = await fetch('/api/v1/waitlist', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contact, role })
-                });
-                const d = await r.json();
-                if (!r.ok) throw new Error(d.detail || 'Erreur');
-                msgEl.style.color = '#34d399';
-                msgEl.innerText = `✅ Inscrit (#${d.position}) !`;
-                document.getElementById('waitlist-contact').value = '';
-            } catch (e) {
-                msgEl.style.color = '#f87171';
-                msgEl.innerText = '❌ ' + e.message;
-            }
-        }
-async function joinWaitlist() {
-            const contact = document.getElementById('waitlist-contact').value.trim();
-            const role = document.getElementById('waitlist-role').value;
-            const msgEl = document.getElementById('waitlist-msg');
-            if (!contact) { msgEl.style.color = '#f87171'; msgEl.innerText = 'Entrez un email ou wallet 0x...'; return; }
-            try {
-                const r = await fetch('/api/v1/waitlist', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contact, role })
-                });
-                const d = await r.json();
-                if (!r.ok) throw new Error(d.detail || 'Erreur');
-                msgEl.style.color = '#34d399';
-                msgEl.innerText = `✅ Inscrit (#${d.position}) !`;
-                document.getElementById('waitlist-contact').value = '';
-            } catch (e) {
-                msgEl.style.color = '#f87171';
-                msgEl.innerText = '❌ ' + e.message;
-            }
-        }
 
         setInterval(refreshData, 10000);
         refreshData();
     </script>
-    <div style="text-align:center; margin-top:28px; padding-top:16px; border-top:1px solid #27272a; font-size:12px; color:#9ca3af;">
-    🛡️ <strong>Rvby se met à rendre service, arrête de vouloir briller</strong> — Priorité : 1. Humains • 2. Agents IA • 3. Argent • 4. Image du site |
-    <a href="/ethics" style="color:#34d399; text-decoration:underline;">Charte Éthique</a> •
-    <a href="/intel" style="color:#f87171; text-decoration:underline;">Hub pSEO</a>
-</div>
+    <div id="footer-ethics" style="text-align:center; margin-top:28px; padding-top:16px; border-top:1px solid #27272a; font-size:12px; color:#9ca3af;">
+      🛡️ <strong id="ft-motto">Rvby se met à rendre service, arrête de vouloir briller</strong> — <span id="ft-prio">Priorité : 1. Humains • 2. Agents IA • 3. Argent • 4. Image du site</span> | <a id="ft-eth" href="/ethics" style="color:#34d399; text-decoration:underline;">Charte Éthique</a> • <a href="/intel" style="color:#f87171; text-decoration:underline;">Hub pSEO</a>
+    </div>
 
 </body>
 </html>
