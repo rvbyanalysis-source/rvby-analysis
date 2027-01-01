@@ -12,6 +12,8 @@
     <title>Rvby Analysis — Arbitrage Multi-DEX & Radar Smart Money / Baleines</title>
     <link rel="icon" href="/logo_rvby_analysis">
     <style>
+        #wl-box { display: none; }
+        #wl-box.show-vip { display: flex; }
         body { background: #070709; color: #f1f5f9; font-family: system-ui, sans-serif; margin: 0; padding: 24px; }
         .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 18px; margin-bottom: 18px; }
         .logo-left { justify-self: start; }
@@ -76,7 +78,7 @@
         <span id="sec-p">Protocole 100 % Non-Custodial — Vos fonds restent en permanence sous votre contrôle exclusif sur Polygon PoS.</span>
     </div>
 
-    <div class="waitlist-bar" id="wl-box" style="display:none;">
+        <div class="waitlist-bar" id="wl-box">
         <div>
             <strong id="wl-h" style="color:#fbbf24;">⏳ LISTE D'ATTENTE VIP & HAUTE DEMANDE :</strong>
             <span id="wl-p" style="color:#d4d4d8;">Garantissez votre accès fluide et vos rapports IA prioritaires en cas de pic de trafic.</span>
@@ -92,6 +94,7 @@
             <span id="waitlist-msg" style="font-size:12px; color:#34d399;"></span>
         </div>
     </div>
+
 
         <div style="display:flex; gap:6px; align-items:center;">
             <input type="text" id="waitlist-contact" placeholder="Email ou Wallet 0x..." style="width:190px;">
@@ -426,7 +429,8 @@
                 const data = await res.json();
                 const wl = document.getElementById('wl-box');
                 if (wl) {
-                    wl.style.display = (data.high_traffic || (data.active_clients && data.active_clients >= 25)) ? 'flex' : 'none';
+                    const isPeak = Boolean(data.high_traffic || (data.active_clients && data.active_clients >= 25));
+                    wl.classList.toggle('show-vip', isPeak);
                 }
 
                 document.getElementById('block-badge').innerText = `${t.polygonBlock}${data.latest_block}`;
