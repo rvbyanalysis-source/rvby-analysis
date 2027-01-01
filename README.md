@@ -1,4 +1,4 @@
-# 💎 Rvby Analysis Protocol v3.0 — Multi-DEX Flash Loan Arbitrage, Whale Radar & MCP Server
+# 💎 Rvby Analysis Protocol v3.4 — Multi-DEX Flash Loan Arbitrage, Whale Radar & MCP Server
 [![Rvby Analysis — Polygon Whale Radar & Flash Loan Arbitrage MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/com.onrender.rvby-analysis/rvby-analysis-polygon-whale-radar-and-flash-loan-arbitrage/badges/score.svg)](https://glama.ai/mcp/connectors/com.onrender.rvby-analysis/rvby-analysis-polygon-whale-radar-and-flash-loan-arbitrage)
 [![Polygon Mainnet](https://shields.io)](https://polygonscan.com)
 [![MCP Ready](https://shields.io)](https://rvby-analysis.onrender.com//.well-known/mcp.json)
@@ -18,7 +18,8 @@
 | **Whale & Smart Money API** | `https://rvby-analysis.onrender.com//api/v1/whales?min_usd=1000` | Real-time Polygon block liquidity movements |
 | **Historical CSV Export** | `https://rvby-analysis.onrender.com/api/v1/export-whales.csv` | Backtesting dataset (requires `X-API-Key`) |
 | **On-Chain Treasury Info** | `https://rvby-analysis.onrender.com/api/v1/treasury-info` | Official Polygon USDC payment address & pricing |
-
+| **Intelligence Hub (pSEO)** | `https://rvby-analysis.onrender.com/intel` | Autonomous on-chain & search intelligence hub |
+| **Official Ethics Charter** | `https://rvby-analysis.onrender.com/ethics` | Inviolable non-custodial & AI safety priority charter |
 ---
 
 ## 🤖 Autonomous AI Agent Integration (MCP & REST)
