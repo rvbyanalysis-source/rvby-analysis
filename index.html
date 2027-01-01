@@ -292,6 +292,9 @@
             document.getElementById('wl-p').innerText = isFr
                 ? 'Garantissez votre accès fluide et vos rapports IA prioritaires en cas de pic de trafic.'
                 : 'Guarantee smooth access and priority AI reports during peak traffic spikes.';
+            document.getElementById('waitlist-contact').placeholder = isFr
+                ? 'Email ou Wallet 0x...'
+                : 'Email or Wallet 0x...';
             document.getElementById('wl-opt1').innerText = isFr ? 'Agent IA / MCP' : 'AI Agent / MCP';
             document.getElementById('wl-opt2').innerText = isFr ? 'Fournisseur Liquidité' : 'Liquidity Provider';
             document.getElementById('wl-b').innerText = isFr ? 'Rejoindre' : 'Join';
@@ -548,7 +551,12 @@
             const contact = document.getElementById('waitlist-contact').value.trim();
             const role = document.getElementById('waitlist-role').value;
             const msgEl = document.getElementById('waitlist-msg');
-            if (!contact) { msgEl.style.color = '#f87171'; msgEl.innerText = 'Entrez un email ou wallet 0x...'; return; }
+            const isFr = currentLang === 'fr';
+            if (!contact) {
+                msgEl.style.color = '#f87171';
+                msgEl.innerText = isFr ? 'Entrez un email ou wallet 0x...' : 'Enter an email or 0x wallet...';
+                return;
+            }
             try {
                 const r = await fetch('/api/v1/waitlist', {
                     method: 'POST',
@@ -556,9 +564,9 @@
                     body: JSON.stringify({ contact, role })
                 });
                 const d = await r.json();
-                if (!r.ok) throw new Error(d.detail || 'Erreur');
+                if (!r.ok) throw new Error(d.detail || (isFr ? 'Erreur' : 'Error'));
                 msgEl.style.color = '#34d399';
-                msgEl.innerText = `✅ Inscrit (#${d.position}) !`;
+                msgEl.innerText = isFr ? `✅ Inscrit (#${d.position}) !` : `✅ Joined (#${d.position})!`;
                 document.getElementById('waitlist-contact').value = '';
             } catch (e) {
                 msgEl.style.color = '#f87171';
